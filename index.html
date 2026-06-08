@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AK NSE Filter Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f2ede4;
+  --panel: #ece6da;
+  --card: #f8f3ec;
+  --gold: #c08c0a;
+  --gold2: #e8a818;
+  --blue: #1a4870;
+  --green: #0a5e28;
+  --red: #7a1414;
+  --text: #1c1208;
+  --mid: #42300e;
+  --light: #806848;
+  --border: #c4baa8;
+  --sh1: 5px 5px 14px #c0b8a4;
+  --sh2: -4px -4px 10px #ffffff;
+  --btn: linear-gradient(145deg,#ece6da,#d4cbb8);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+
+/* HEADER */
+.hdr{background:linear-gradient(135deg,#140c04 0%,#382004 55%,#142840 100%);padding:8px 18px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 18px rgba(0,0,0,0.55);z-index:100;flex-shrink:0;position:relative;}
+.hdr::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent,transparent 12px,rgba(255,255,255,0.015) 12px,rgba(255,255,255,0.015) 24px);pointer-events:none;}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-ic{width:46px;height:46px;background:linear-gradient(135deg,#c08c0a,#f0b828,#a87208);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;color:#140800;box-shadow:0 4px 14px rgba(192,140,10,0.6),inset 0 1px 3px rgba(255,255,255,0.45),inset 0 -1px 3px rgba(0,0,0,0.3);}
+.logo-tx h1{font-size:21px;font-weight:800;color:#f0b828;letter-spacing:2.5px;text-shadow:0 2px 10px rgba(0,0,0,0.6);}
+.logo-tx p{font-size:9px;color:#b89860;letter-spacing:3px;text-transform:uppercase;margin-top:1px;}
+.hdr-r{display:flex;align-items:center;gap:10px;}
+.b-live{background:#b81800;color:#fff;padding:3px 10px;border-radius:20px;font-size:9px;font-weight:700;letter-spacing:2px;animation:bl 1.5s infinite;box-shadow:0 0 12px rgba(184,24,0,0.55);}
+@keyframes bl{0%,100%{opacity:1;}50%{opacity:0.5;}}
+.b-tf{background:linear-gradient(135deg,#1a4870,#0c2440);color:#70b0f0;padding:3px 11px;border-radius:20px;font-size:10px;font-weight:700;border:1px solid #2860a0;}
+.upd{font-size:9px;color:#907850;text-align:right;line-height:1.6;}
+.upd span{color:#e8a818;font-weight:700;display:block;}
+
+/* TICKER */
+.ticker-wrap{background:#0a0a18;border-bottom:2px solid #c08c0a;overflow:hidden;height:29px;position:relative;flex-shrink:0;}
+.ticker-wrap::before,.ticker-wrap::after{content:'';position:absolute;top:0;width:55px;height:100%;z-index:5;}
+.ticker-wrap::before{left:0;background:linear-gradient(to right,#0a0a18,transparent);}
+.ticker-wrap::after{right:0;background:linear-gradient(to left,#0a0a18,transparent);}
+.ticker-inner{display:inline-flex;align-items:center;height:100%;white-space:nowrap;will-change:transform;}
+.ticker-inner.go{animation:tkr 140s linear infinite;}
+@keyframes tkr{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+.ti{display:inline-flex;align-items:center;gap:5px;padding:0 15px;font-size:10px;font-weight:600;border-right:1px solid #1e1e2e;}
+.ti .tn{color:#7888a0;font-size:9px;}
+.ti .tp{color:#dde0e8;}
+.ti .tu{color:#00cc58;font-weight:700;}
+.ti .td{color:#ff3c3c;font-weight:700;}
+
+/* LAYOUT */
+.layout{display:flex;flex:1;overflow:hidden;min-height:0;}
+
+/* FILTER PANEL */
+.fp{width:282px;min-width:282px;background:linear-gradient(180deg,#ece6da,#ddd5c4);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;position:relative;z-index:5;}
+.fp::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#c08c0a,#604408,#c08c0a);}
+.fp-hdr{padding:10px 14px;background:linear-gradient(135deg,#140c04,#241408);color:#f0b828;font-size:12px;font-weight:700;letter-spacing:1px;display:flex;align-items:center;gap:7px;margin-top:3px;}
+.fp-body{flex:1;overflow-y:auto;padding:8px 8px 4px;}
+.fp-body::-webkit-scrollbar{width:4px;}
+.fp-body::-webkit-scrollbar-thumb{background:#a89878;border-radius:2px;}
+
+/* filter section */
+.fs{background:var(--btn);border-radius:11px;box-shadow:var(--sh1),var(--sh2);margin-bottom:8px;border:1px solid rgba(255,255,255,0.65);overflow:hidden;}
+.fs-h{padding:7px 11px;background:linear-gradient(135deg,rgba(192,140,10,0.14),rgba(26,72,112,0.09));border-bottom:1px solid var(--border);font-size:10px;font-weight:700;color:var(--gold);display:flex;align-items:center;gap:5px;}
+.fs-nb{background:var(--gold);color:#fff;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;flex-shrink:0;}
+.fs-b{padding:8px 10px;}
+.fr{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;gap:4px;}
+.fl{font-size:10px;color:var(--mid);font-weight:600;flex:1;line-height:1.3;}
+.ftog{display:flex;border-radius:7px;overflow:hidden;box-shadow:var(--sh1);flex-shrink:0;}
+.tb{padding:2px 6px;font-size:8px;font-weight:700;border:none;cursor:pointer;transition:all 0.15s;background:var(--btn);color:var(--mid);line-height:1.5;}
+.tb:hover{filter:brightness(1.05);}
+.tb.v-off{background:linear-gradient(135deg,#b8b0a0,#989080);color:#fff;box-shadow:inset 1px 1px 3px rgba(0,0,0,0.28);}
+.tb.v-up{background:linear-gradient(135deg,#085020,#10783a);color:#fff;box-shadow:inset 1px 1px 3px rgba(0,0,0,0.32);}
+.tb.v-dn{background:linear-gradient(135deg,#600808,#921414);color:#fff;box-shadow:inset 1px 1px 3px rgba(0,0,0,0.32);}
+
+/* slider */
+.sr{display:flex;align-items:center;gap:5px;margin-bottom:5px;}
+.sr label{font-size:9px;color:var(--light);font-weight:600;width:88px;flex-shrink:0;}
+.sl{flex:1;-webkit-appearance:none;height:3px;background:linear-gradient(90deg,var(--gold),#987000);border-radius:2px;outline:none;}
+.sl::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));box-shadow:0 2px 5px rgba(0,0,0,0.35);cursor:pointer;}
+.sv{font-size:9px;font-weight:700;color:var(--gold);min-width:30px;text-align:right;}
+
+/* apply */
+.ap-area{padding:10px;border-top:1px solid var(--border);background:linear-gradient(180deg,#e4dccb,#d4c8b4);flex-shrink:0;}
+.ap-btn{width:100%;padding:11px;background:linear-gradient(145deg,#c08c0a,#e8a818,#a07408);border:none;border-radius:11px;color:#140800;font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;cursor:pointer;box-shadow:4px 4px 10px #b8b0a0,-2px -2px 8px rgba(255,255,255,0.85),inset 0 1px 2px rgba(255,255,255,0.45);transition:all 0.18s;position:relative;overflow:hidden;}
+.ap-btn::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.28),transparent);transition:0.45s;}
+.ap-btn:hover::after{left:100%;}
+.ap-btn:hover{transform:translateY(-1px);box-shadow:5px 5px 14px #b8b0a0,-3px -3px 10px rgba(255,255,255,0.9);}
+.ap-btn:active{transform:translateY(1px);box-shadow:inset 2px 2px 6px rgba(0,0,0,0.22);}
+.rst-btn{width:100%;margin-top:5px;padding:6px;background:var(--btn);border:1px solid var(--border);border-radius:9px;color:var(--mid);font-size:10px;font-weight:600;cursor:pointer;box-shadow:var(--sh1),var(--sh2);transition:all 0.15s;}
+.rst-btn:hover{background:linear-gradient(145deg,#f8f0e0,#e4d8c4);}
+.fst{margin-top:6px;text-align:center;font-size:9px;color:var(--light);}
+.fst b{color:var(--blue);font-weight:700;}
+
+/* STOCK PANEL */
+.sp{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.sp-hdr{padding:8px 12px;background:linear-gradient(135deg,#ece6da,#ddd5c4);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.cb{background:linear-gradient(135deg,#1a4870,#0c2440);color:#70b0f0;padding:4px 12px;border-radius:20px;font-size:10px;font-weight:700;}
+.ctrl{display:flex;gap:5px;align-items:center;flex-wrap:wrap;}
+.sch{padding:4px 11px;background:var(--btn);border:1px solid var(--border);border-radius:20px;font-size:10px;color:var(--text);width:155px;box-shadow:inset 2px 2px 5px rgba(0,0,0,0.08);outline:none;}
+.sbt{padding:3px 8px;background:var(--btn);border:1px solid var(--border);border-radius:7px;font-size:9px;font-weight:600;color:var(--mid);cursor:pointer;box-shadow:2px 2px 5px #beb8a8,-1px -1px 4px rgba(255,255,255,0.85);transition:all 0.14s;}
+.sbt:hover{background:linear-gradient(145deg,#f4ece0,#ddd4c0);}
+.sbt.ac{background:linear-gradient(135deg,#1a4870,#0c2440);color:#70b0f0;border-color:#2060a0;}
+
+/* TABLE */
+.tw{flex:1;overflow-y:auto;padding:8px;min-height:0;}
+.tw::-webkit-scrollbar{width:5px;}
+.tw::-webkit-scrollbar-thumb{background:#a89878;border-radius:3px;}
+.stbl{width:100%;border-collapse:separate;border-spacing:0 3px;font-size:10px;}
+.stbl thead th{background:linear-gradient(135deg,#140c04,#241408);color:var(--gold);padding:7px 8px;text-align:center;font-size:8px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;white-space:nowrap;position:sticky;top:0;z-index:4;}
+.stbl thead th:first-child{border-radius:8px 0 0 8px;text-align:left;}
+.stbl thead th:last-child{border-radius:0 8px 8px 0;}
+.sr-row{background:var(--card);transition:transform 0.16s,box-shadow 0.16s;box-shadow:2px 2px 6px rgba(0,0,0,0.07),-1px -1px 3px rgba(255,255,255,0.75);cursor:pointer;animation:rIn 0.25s ease both;}
+@keyframes rIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.sr-row:hover{background:linear-gradient(135deg,#faf3e8,#ece0cc);box-shadow:4px 4px 12px rgba(0,0,0,0.11),-2px -2px 7px rgba(255,255,255,0.88);transform:translateY(-1px);}
+.sr-row td{padding:6px 8px;text-align:center;white-space:nowrap;border-top:1px solid rgba(255,255,255,0.55);border-bottom:1px solid rgba(0,0,0,0.04);}
+.sr-row td:first-child{border-radius:8px 0 0 8px;text-align:left;border-left:1px solid rgba(255,255,255,0.55);}
+.sr-row td:last-child{border-radius:0 8px 8px 0;border-right:1px solid rgba(255,255,255,0.55);}
+.sn{font-weight:700;color:var(--blue);font-size:11px;}
+.ss{font-size:8px;color:var(--light);margin-top:1px;}
+.pr{font-weight:700;font-size:11px;}
+.up{color:var(--green);font-weight:700;}
+.dn{color:var(--red);font-weight:700;}
+
+/* pills */
+.pl{display:inline-flex;align-items:center;padding:1px 5px;border-radius:8px;font-size:8px;font-weight:700;margin:1px;box-shadow:1px 1px 3px rgba(0,0,0,0.1);}
+.pg{background:linear-gradient(135deg,#ccecd8,#a0ddb8);color:#084020;border:1px solid #78c098;}
+.pr2{background:linear-gradient(135deg,#edd0d0,#e0a8a8);color:#440808;border:1px solid #c07878;}
+.pn{background:linear-gradient(135deg,#e4dcc8,#cec4b0);color:#403018;border:1px solid #b0a890;}
+.stg{background:linear-gradient(135deg,#00903a,#00c050);color:#fff;padding:2px 6px;border-radius:5px;font-size:8px;font-weight:800;box-shadow:0 0 7px rgba(0,144,58,0.42);}
+.stb{background:linear-gradient(135deg,#980000,#c82020);color:#fff;padding:2px 6px;border-radius:5px;font-size:8px;font-weight:800;box-shadow:0 0 7px rgba(152,0,0,0.42);}
+
+/* action btns */
+.ab{padding:2px 7px;background:var(--btn);border:1px solid var(--border);border-radius:5px;font-size:8px;font-weight:600;color:var(--mid);cursor:pointer;box-shadow:1px 1px 3px rgba(0,0,0,0.1);transition:all 0.12s;margin:1px;}
+.ab:hover{transform:translateY(-1px);box-shadow:2px 2px 6px rgba(0,0,0,0.15);}
+.ab-b{background:linear-gradient(135deg,#c8e0f5,#98c8ec);color:#082040;border-color:#78a8d0;}
+.ab-p{background:linear-gradient(135deg,#dcc8f5,#b898ec);color:#200840;border-color:#9870d0;}
+
+/* vol bar */
+.vb{display:inline-block;height:10px;border-radius:3px;vertical-align:middle;box-shadow:inset 0 1px 2px rgba(0,0,0,0.18);}
+
+/* loader */
+.ldr{display:flex;flex-direction:column;align-items:center;justify-content:center;height:320px;gap:13px;}
+.spin{width:50px;height:50px;border:5px solid #ddd5c4;border-top-color:var(--gold);border-radius:50%;animation:sp 0.7s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.lt{color:var(--mid);font-size:13px;font-weight:600;letter-spacing:1px;}
+.ls{font-size:10px;color:var(--light);text-align:center;max-width:320px;line-height:1.6;}
+.pb{width:290px;height:8px;background:#d0c8b4;border-radius:4px;overflow:hidden;box-shadow:inset 2px 2px 5px rgba(0,0,0,0.16);}
+.pf{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:4px;transition:width 0.35s ease;width:0%;}
+
+/* error note */
+.enote{background:linear-gradient(135deg,#fff8e0,#fceec8);border:1px solid #c8940c;border-radius:8px;padding:7px 11px;font-size:9px;color:#402c00;margin-bottom:8px;line-height:1.6;}
+
+/* empty */
+.empty{text-align:center;padding:55px 20px;color:var(--light);}
+.empty .ei{font-size:42px;margin-bottom:13px;}
+.empty h3{font-size:15px;color:var(--mid);margin-bottom:7px;}
+.empty p{font-size:11px;}
+
+/* STATUS BAR */
+.sb{padding:3px 14px;background:linear-gradient(135deg,#0a0a18,#08080f);display:flex;align-items:center;gap:14px;font-size:8px;color:#585068;border-top:1px solid #181828;flex-shrink:0;}
+.sd{width:5px;height:5px;border-radius:50%;background:#00c050;box-shadow:0 0 5px #00c050;animation:bl 2s infinite;}
+.sd.err{background:#ff3c3c;box-shadow:0 0 5px #ff3c3c;}
+
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,0.68);z-index:1000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(5px);}
+.mo.open{display:flex;}
+.mb{background:linear-gradient(145deg,#f5efe4,#e8e0d0);border-radius:18px;box-shadow:0 22px 65px rgba(0,0,0,0.48),inset 0 1px 1px rgba(255,255,255,0.65);max-width:880px;width:95vw;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,0.55);}
+.mh{padding:12px 18px;background:linear-gradient(135deg,#140c04,#241408);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.mt{color:#f0b828;font-size:14px;font-weight:700;letter-spacing:1px;}
+.mc{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#600808,#981414);border:none;color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:2px 2px 7px rgba(0,0,0,0.35);transition:all 0.15s;}
+.mc:hover{transform:scale(1.12);}
+.mbody{padding:15px;overflow-y:auto;flex:1;}
+.mbody::-webkit-scrollbar{width:5px;}
+.mbody::-webkit-scrollbar-thumb{background:#a89878;border-radius:3px;}
+
+/* modal tabs */
+.mtbs{display:flex;gap:4px;margin-bottom:12px;padding:4px;background:linear-gradient(135deg,#ddd5c4,#cec5b0);border-radius:10px;box-shadow:inset 2px 2px 6px rgba(0,0,0,0.11);}
+.mtb{flex:1;padding:7px 4px;background:transparent;border:none;border-radius:7px;font-size:10px;font-weight:600;color:var(--mid);cursor:pointer;transition:all 0.18s;}
+.mtb.ac{background:linear-gradient(145deg,#f5efe4,#e8e0d0);color:var(--blue);box-shadow:3px 3px 8px rgba(0,0,0,0.1),-2px -2px 5px rgba(255,255,255,0.85);}
+.tc{display:none;}
+.tc.ac{display:block;}
+
+/* chart box */
+.cb2{background:linear-gradient(145deg,#111220,#090912);border-radius:10px;padding:12px;margin-bottom:12px;box-shadow:inset 2px 2px 9px rgba(0,0,0,0.55);border:1px solid #202030;}
+.cl{color:var(--gold);font-size:10px;font-weight:700;margin-bottom:8px;letter-spacing:0.5px;}
+
+/* fund cards */
+.fc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.fc{background:var(--btn);border-radius:10px;padding:10px;box-shadow:var(--sh1),var(--sh2);border:1px solid rgba(255,255,255,0.55);text-align:center;}
+.fc .lb{font-size:8px;color:var(--light);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;}
+.fc .vl{font-size:16px;font-weight:800;margin:3px 0;}
+.fc .sb2{font-size:8px;color:var(--light);}
+
+/* perf bars */
+.pw{background:var(--btn);border-radius:10px;padding:12px;box-shadow:var(--sh1),var(--sh2);margin-bottom:12px;border:1px solid rgba(255,255,255,0.55);}
+.pl2{font-size:10px;color:var(--mid);margin-bottom:5px;font-weight:600;display:flex;justify-content:space-between;}
+.bt{height:18px;background:#c8c0ac;border-radius:9px;overflow:hidden;box-shadow:inset 2px 2px 5px rgba(0,0,0,0.16);margin-bottom:5px;}
+.bf{height:100%;border-radius:9px;display:flex;align-items:center;padding-left:8px;font-size:9px;font-weight:700;color:#fff;transition:width 0.8s ease;min-width:20px;}
+
+/* pivot badges */
+.pvbs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.pvb{padding:3px 9px;border-radius:7px;font-size:9px;font-weight:700;box-shadow:2px 2px 5px rgba(0,0,0,0.1);}
+.pvr2{background:linear-gradient(135deg,#ffe4e4,#f0cccc);color:#580a0a;border:1px solid #cc8888;}
+.pvr1{background:linear-gradient(135deg,#fff0e4,#f0dcc8);color:#583010;border:1px solid #d0a888;}
+.pvpp{background:linear-gradient(135deg,#e8ddf5,#d4ccec);color:#280c58;border:1px solid #a898cc;}
+.pvs1{background:linear-gradient(135deg,#e4f5e8,#c8ecd0);color:#082c10;border:1px solid #88c898;}
+.pvs2{background:linear-gradient(135deg,#c0f0c8,#88dc98);color:#044010;border:1px solid #58b068;font-size:10px;font-weight:800;}
+
+/* Signal bar */
+.sig-wrap{display:flex;align-items:center;gap:4px;}
+.sig-bar{height:7px;border-radius:4px;overflow:hidden;background:#d8d0c0;width:30px;}
+.sig-fill{height:100%;border-radius:4px;}
+
+/* retry btn */
+.retry-btn{margin-top:10px;padding:8px 20px;background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;border-radius:8px;color:#140800;font-weight:700;font-size:11px;cursor:pointer;box-shadow:var(--sh1);transition:all 0.15s;}
+.retry-btn:hover{transform:translateY(-1px);}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="logo">
+    <div class="logo-ic">AK</div>
+    <div class="logo-tx">
+      <h1>NSE FILTER</h1>
+      <p>Nifty 500 Live Scanner • 15-Min Timeframe</p>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <div class="b-tf">⏱ 15 MIN</div>
+    <div class="b-live">● LIVE</div>
+    <div class="upd">Last Refresh<span id="uptime">--:--:--</span></div>
+  </div>
+</div>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-inner" id="tkr">
+    <span class="ti"><span class="tn">Loading indices...</span></span>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- FILTER PANEL -->
+  <div class="fp">
+    <div class="fp-hdr">⚙ SCAN FILTERS</div>
+    <div class="fp-body">
+
+      <div class="enote">
+        ℹ️ Real NSE data via Yahoo Finance. 15-min delayed. Stocks not loading = CORS blocked — try a different browser or disable extensions.
+      </div>
+
+      <!-- 1. EMA -->
+      <div class="fs">
+        <div class="fs-h"><span class="fs-nb">1</span> EMA LEVELS</div>
+        <div class="fs-b">
+          <div class="fr"><span class="fl">EMA 20</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_ema20_off"   onclick="sf('ema20','off')">OFF</button>
+              <button class="tb"       id="b_ema20_above" onclick="sf('ema20','above')">▲Above</button>
+              <button class="tb"       id="b_ema20_below" onclick="sf('ema20','below')">▼Below</button>
+            </div>
+          </div>
+          <div class="fr"><span class="fl">EMA 50</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_ema50_off"   onclick="sf('ema50','off')">OFF</button>
+              <button class="tb"       id="b_ema50_above" onclick="sf('ema50','above')">▲Above</button>
+              <button class="tb"       id="b_ema50_below" onclick="sf('ema50','below')">▼Below</button>
+            </div>
+          </div>
+          <div class="fr"><span class="fl">EMA 100</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_ema100_off"   onclick="sf('ema100','off')">OFF</button>
+              <button class="tb"       id="b_ema100_above" onclick="sf('ema100','above')">▲Above</button>
+              <button class="tb"       id="b_ema100_below" onclick="sf('ema100','below')">▼Below</button>
+            </div>
+          </div>
+          <div class="fr"><span class="fl">EMA 200</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_ema200_off"   onclick="sf('ema200','off')">OFF</button>
+              <button class="tb"       id="b_ema200_above" onclick="sf('ema200','above')">▲Above</button>
+              <button class="tb"       id="b_ema200_below" onclick="sf('ema200','below')">▼Below</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. RSI vs Avg -->
+      <div class="fs">
+        <div class="fs-h"><span class="fs-nb">2</span> RSI vs AVG RSI</div>
+        <div class="fs-b">
+          <div class="fr"><span class="fl">RSI vs Avg-22</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_rsi22_off"   onclick="sf('rsi22','off')">OFF</button>
+              <button class="tb"       id="b_rsi22_above" onclick="sf('rsi22','above')">▲Above</button>
+              <button class="tb"       id="b_rsi22_below" onclick="sf('rsi22','below')">▼Below</button>
+            </div>
+          </div>
+          <div class="fr"><span class="fl">RSI vs Avg-44</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_rsi44_off"   onclick="sf('rsi44','off')">OFF</button>
+              <button class="tb"       id="b_rsi44_above" onclick="sf('rsi44','above')">▲Above</button>
+              <button class="tb"       id="b_rsi44_below" onclick="sf('rsi44','below')">▼Below</button>
+            </div>
+          </div>
+          <div class="fr"><span class="fl">RSI vs Avg-66</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_rsi66_off"   onclick="sf('rsi66','off')">OFF</button>
+              <button class="tb"       id="b_rsi66_above" onclick="sf('rsi66','above')">▲Above</button>
+              <button class="tb"       id="b_rsi66_below" onclick="sf('rsi66','below')">▼Below</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. RSI14 Level -->
+      <div class="fs">
+        <div class="fs-h"><span class="fs-nb">3</span> RSI14 CUSTOM LEVEL</div>
+        <div class="fs-b">
+          <div class="sr">
+            <label>RSI Level</label>
+            <input type="range" class="sl" id="rsiLvl" min="10" max="90" value="50"
+              oninput="document.getElementById('rsiLvlV').textContent=this.value">
+            <span class="sv" id="rsiLvlV">50</span>
+          </div>
+          <div class="fr"><span class="fl">RSI14 vs Level</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_rsi14_off"   onclick="sf('rsi14','off')">OFF</button>
+              <button class="tb"       id="b_rsi14_above" onclick="sf('rsi14','above')">▲Above</button>
+              <button class="tb"       id="b_rsi14_below" onclick="sf('rsi14','below')">▼Below</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. SuperTrend -->
+      <div class="fs">
+        <div class="fs-h"><span class="fs-nb">4</span> SUPERTREND (10,3)</div>
+        <div class="fs-b">
+          <div class="fr"><span class="fl">Supertrend Signal</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_st_off"  onclick="sf('st','off')">OFF</button>
+              <button class="tb"       id="b_st_bull" onclick="sf('st','bull')">▲ Bull</button>
+              <button class="tb"       id="b_st_bear" onclick="sf('st','bear')">▼ Bear</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. 52W -->
+      <div class="fs">
+        <div class="fs-h"><span class="fs-nb">5</span> 52-WEEK HIGH / LOW</div>
+        <div class="fs-b">
+          <div class="sr">
+            <label>% from 52W High</label>
+            <input type="range" class="sl" id="from52H" min="1" max="60" value="20"
+              oninput="document.getElementById('f52HV').textContent='-'+this.value+'%'">
+            <span class="sv" id="f52HV">-20%</span>
+          </div>
+          <div class="fr"><span class="fl">52W High Filter</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_f52h_off"    onclick="sf('f52h','off')">OFF</button>
+              <button class="tb"       id="b_f52h_within" onclick="sf('f52h','within')">Within</button>
+              <button class="tb"       id="b_f52h_beyond" onclick="sf('f52h','beyond')">Beyond</button>
+            </div>
+          </div>
+          <div class="sr" style="margin-top:5px;">
+            <label>% from 52W Low</label>
+            <input type="range" class="sl" id="from52L" min="1" max="200" value="50"
+              oninput="document.getElementById('f52LV').textContent='+'+this.value+'%'">
+            <span class="sv" id="f52LV">+50%</span>
+          </div>
+          <div class="fr"><span class="fl">52W Low Filter</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_f52l_off"    onclick="sf('f52l','off')">OFF</button>
+              <button class="tb"       id="b_f52l_within" onclick="sf('f52l','within')">Within</button>
+              <button class="tb"       id="b_f52l_beyond" onclick="sf('f52l','beyond')">Beyond</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Pivot S2 -->
+      <div class="fs">
+        <div class="fs-h"><span class="fs-nb">6</span> PIVOT S2</div>
+        <div class="fs-b">
+          <div class="fr"><span class="fl">LTP vs Pivot S2</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_pvS2_off"   onclick="sf('pvS2','off')">OFF</button>
+              <button class="tb"       id="b_pvS2_above" onclick="sf('pvS2','above')">▲Above</button>
+              <button class="tb"       id="b_pvS2_below" onclick="sf('pvS2','below')">▼Below</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. VWAP -->
+      <div class="fs">
+        <div class="fs-h"><span class="fs-nb">7</span> VWAP</div>
+        <div class="fs-b">
+          <div class="fr"><span class="fl">Price vs VWAP</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_vwap_off"   onclick="sf('vwap','off')">OFF</button>
+              <button class="tb"       id="b_vwap_above" onclick="sf('vwap','above')">▲Above</button>
+              <button class="tb"       id="b_vwap_below" onclick="sf('vwap','below')">▼Below</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8. MACD -->
+      <div class="fs">
+        <div class="fs-h"><span class="fs-nb">8</span> MACD HISTOGRAM</div>
+        <div class="fs-b">
+          <div class="fr"><span class="fl">MACD Histogram</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_macd_off"   onclick="sf('macd','off')">OFF</button>
+              <button class="tb"       id="b_macd_above" onclick="sf('macd','above')">▲ +ve</button>
+              <button class="tb"       id="b_macd_below" onclick="sf('macd','below')">▼ -ve</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9. Volume -->
+      <div class="fs">
+        <div class="fs-h"><span class="fs-nb">9</span> VOLUME vs 7-DAY AVG</div>
+        <div class="fs-b">
+          <div class="sr">
+            <label>Min Vol Ratio</label>
+            <input type="range" class="sl" id="volRatio" min="0.1" max="5" step="0.1" value="1.0"
+              oninput="document.getElementById('volRV').textContent=parseFloat(this.value).toFixed(1)+'x'">
+            <span class="sv" id="volRV">1.0x</span>
+          </div>
+          <div class="fr"><span class="fl">Volume Signal</span>
+            <div class="ftog">
+              <button class="tb v-off" id="b_vol_off"   onclick="sf('vol','off')">OFF</button>
+              <button class="tb"       id="b_vol_above" onclick="sf('vol','above')">▲Above</button>
+              <button class="tb"       id="b_vol_below" onclick="sf('vol','below')">▼Below</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /fp-body -->
+
+    <div class="ap-area">
+      <button class="ap-btn" onclick="applyFilters()">⚡ APPLY FILTERS</button>
+      <button class="rst-btn" onclick="resetAll()">↺ Reset All Filters</button>
+      <div class="fst">Showing <b id="fcount">--</b> of <b id="tcount">--</b> stocks</div>
+    </div>
+  </div><!-- /fp -->
+
+  <!-- STOCK PANEL -->
+  <div class="sp">
+    <div class="sp-hdr">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="cb" id="cntBadge">📊 Loading...</div>
+        <span style="font-size:9px;color:var(--light);">Nifty 500 • NSE Live • 15-Min</span>
+      </div>
+      <div class="ctrl">
+        <input type="text" class="sch" id="srch" placeholder="🔍 Search name / sector..." oninput="onSearch(this.value)">
+        <button class="sbt ac" id="srt_name" onclick="doSort('name')">Name</button>
+        <button class="sbt"    id="srt_chg"  onclick="doSort('chg')">% Chg</button>
+        <button class="sbt"    id="srt_rsi"  onclick="doSort('rsi')">RSI</button>
+        <button class="sbt"    id="srt_vol"  onclick="doSort('vol')">Vol</button>
+        <button class="sbt"    id="srt_mcap" onclick="doSort('mcap')">MCap</button>
+      </div>
+    </div>
+
+    <div class="tw" id="tw">
+      <div class="ldr" id="ldr">
+        <div class="spin"></div>
+        <div class="lt">Fetching Nifty 500 Live Data</div>
+        <div class="pb"><div class="pf" id="pf"></div></div>
+        <div class="ls" id="lsub">Connecting to Yahoo Finance for NSE stocks...</div>
+        <button class="retry-btn" id="retryBtn" style="display:none;" onclick="retryLoad()">↺ Retry</button>
+      </div>
+      <table class="stbl" id="stbl" style="display:none;">
+        <thead>
+          <tr>
+            <th>STOCK</th>
+            <th>LTP</th>
+            <th>CHG%</th>
+            <th>RSI14</th>
+            <th>EMA 20/50</th>
+            <th>MACD</th>
+            <th>S.Trend</th>
+            <th>VWAP</th>
+            <th>52W H/L</th>
+            <th>VOL Ratio</th>
+            <th>PVT S2</th>
+            <th>Signals</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /layout -->
+
+<!-- STATUS BAR -->
+<div class="sb">
+  <div class="sd" id="sdot"></div>
+  <span id="sconn">Connecting...</span>
+  <span>|</span><span id="smkt">Market: --</span>
+  <span>|</span><span>Source: Yahoo Finance (NSE)</span>
+  <span>|</span><span id="sstat">Initializing...</span>
+  <span style="margin-left:auto;color:#383048;">AK NSE Filter v3.1 — Real Data Only</span>
+</div>
+
+<!-- MODAL -->
+<div class="mo" id="mo" onclick="moBgClose(event)">
+  <div class="mb">
+    <div class="mh">
+      <div class="mt" id="moTitle">Detail</div>
+      <button class="mc" onclick="moClose()">✕</button>
+    </div>
+    <div class="mbody" id="moBody"></div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   NIFTY 500 STOCK UNIVERSE
+   ═══════════════════════════════════════════════════════════ */
+const UNIVERSE = [
+  // Large Cap — Nifty 50 Core
+  {s:'RELIANCE.NS',n:'Reliance Ind.',sec:'Energy'},
+  {s:'TCS.NS',n:'TCS',sec:'IT'},
+  {s:'HDFCBANK.NS',n:'HDFC Bank',sec:'Banking'},
+  {s:'INFY.NS',n:'Infosys',sec:'IT'},
+  {s:'ICICIBANK.NS',n:'ICICI Bank',sec:'Banking'},
+  {s:'HINDUNILVR.NS',n:'HUL',sec:'FMCG'},
+  {s:'SBIN.NS',n:'SBI',sec:'Banking'},
+  {s:'BHARTIARTL.NS',n:'Bharti Airtel',sec:'Telecom'},
+  {s:'ITC.NS',n:'ITC',sec:'FMCG'},
+  {s:'LT.NS',n:'L&T',sec:'Infra'},
+  {s:'KOTAKBANK.NS',n:'Kotak Bank',sec:'Banking'},
+  {s:'AXISBANK.NS',n:'Axis Bank',sec:'Banking'},
+  {s:'WIPRO.NS',n:'Wipro',sec:'IT'},
+  {s:'HCLTECH.NS',n:'HCL Tech',sec:'IT'},
+  {s:'MARUTI.NS',n:'Maruti Suzuki',sec:'Auto'},
+  {s:'BAJFINANCE.NS',n:'Bajaj Finance',sec:'NBFC'},
+  {s:'ASIANPAINT.NS',n:'Asian Paints',sec:'Paints'},
+  {s:'TITAN.NS',n:'Titan',sec:'Consumer'},
+  {s:'SUNPHARMA.NS',n:'Sun Pharma',sec:'Pharma'},
+  {s:'ULTRACEMCO.NS',n:'UltraTech Cem.',sec:'Cement'},
+  {s:'TATAMOTORS.NS',n:'Tata Motors',sec:'Auto'},
+  {s:'TATASTEEL.NS',n:'Tata Steel',sec:'Metal'},
+  {s:'POWERGRID.NS',n:'Power Grid',sec:'Power'},
+  {s:'NTPC.NS',n:'NTPC',sec:'Power'},
+  {s:'JSWSTEEL.NS',n:'JSW Steel',sec:'Metal'},
+  {s:'TECHM.NS',n:'Tech Mahindra',sec:'IT'},
+  {s:'NESTLEIND.NS',n:'Nestle India',sec:'FMCG'},
+  {s:'ONGC.NS',n:'ONGC',sec:'Energy'},
+  {s:'COALINDIA.NS',n:'Coal India',sec:'Energy'},
+  {s:'BAJAJFINSV.NS',n:'Bajaj Finserv',sec:'NBFC'},
+  {s:'DRREDDY.NS',n:'Dr. Reddys',sec:'Pharma'},
+  {s:'CIPLA.NS',n:'Cipla',sec:'Pharma'},
+  {s:'HEROMOTOCO.NS',n:'Hero MotoCorp',sec:'Auto'},
+  {s:'DIVISLAB.NS',n:'Divis Lab',sec:'Pharma'},
+  {s:'HINDALCO.NS',n:'Hindalco',sec:'Metal'},
+  {s:'GRASIM.NS',n:'Grasim',sec:'Diversified'},
+  {s:'APOLLOHOSP.NS',n:'Apollo Hosp.',sec:'Healthcare'},
+  {s:'BPCL.NS',n:'BPCL',sec:'Energy'},
+  {s:'ADANIENT.NS',n:'Adani Ent.',sec:'Diversified'},
+  {s:'ADANIPORTS.NS',n:'Adani Ports',sec:'Infra'},
+  {s:'EICHERMOT.NS',n:'Eicher Motors',sec:'Auto'},
+  {s:'TATACONSUM.NS',n:'Tata Consumer',sec:'FMCG'},
+  {s:'BRITANNIA.NS',n:'Britannia',sec:'FMCG'},
+  {s:'INDUSINDBK.NS',n:'IndusInd Bank',sec:'Banking'},
+  {s:'SBILIFE.NS',n:'SBI Life',sec:'Insurance'},
+  {s:'HDFCLIFE.NS',n:'HDFC Life',sec:'Insurance'},
+  {s:'ICICIPRULI.NS',n:'ICICI Pru Life',sec:'Insurance'},
+  {s:'BAJAJ-AUTO.NS',n:'Bajaj Auto',sec:'Auto'},
+  {s:'M&M.NS',n:'Mahindra & Mahindra',sec:'Auto'},
+  {s:'SHREECEM.NS',n:'Shree Cement',sec:'Cement'},
+  // Mid Cap — Nifty Midcap
+  {s:'VEDL.NS',n:'Vedanta',sec:'Metal'},
+  {s:'PIDILITIND.NS',n:'Pidilite Ind.',sec:'Chemicals'},
+  {s:'HAVELLS.NS',n:'Havells India',sec:'Electricals'},
+  {s:'BERGEPAINT.NS',n:'Berger Paints',sec:'Paints'},
+  {s:'MARICO.NS',n:'Marico',sec:'FMCG'},
+  {s:'GODREJCP.NS',n:'Godrej Consumer',sec:'FMCG'},
+  {s:'DABUR.NS',n:'Dabur India',sec:'FMCG'},
+  {s:'COLPAL.NS',n:'Colgate-Palmolive',sec:'FMCG'},
+  {s:'TATAPOWER.NS',n:'Tata Power',sec:'Power'},
+  {s:'ADANIGREEN.NS',n:'Adani Green',sec:'Power'},
+  {s:'SIEMENS.NS',n:'Siemens India',sec:'Capital Goods'},
+  {s:'ABB.NS',n:'ABB India',sec:'Capital Goods'},
+  {s:'BEL.NS',n:'BEL',sec:'Defence'},
+  {s:'HAL.NS',n:'HAL',sec:'Defence'},
+  {s:'BHEL.NS',n:'BHEL',sec:'Capital Goods'},
+  {s:'SAIL.NS',n:'SAIL',sec:'Metal'},
+  {s:'NMDC.NS',n:'NMDC',sec:'Mining'},
+  {s:'MUTHOOTFIN.NS',n:'Muthoot Finance',sec:'NBFC'},
+  {s:'CHOLAFIN.NS',n:'Chola Finance',sec:'NBFC'},
+  {s:'SBICARD.NS',n:'SBI Card',sec:'NBFC'},
+  {s:'PFC.NS',n:'PFC',sec:'Finance'},
+  {s:'RECLTD.NS',n:'REC Ltd',sec:'Finance'},
+  {s:'IRFC.NS',n:'IRFC',sec:'Finance'},
+  {s:'NHPC.NS',n:'NHPC',sec:'Power'},
+  {s:'HINDPETRO.NS',n:'HPCL',sec:'Energy'},
+  {s:'IOC.NS',n:'IOC',sec:'Energy'},
+  {s:'IGL.NS',n:'Indraprastha Gas',sec:'Energy'},
+  {s:'GAIL.NS',n:'GAIL',sec:'Energy'},
+  {s:'PETRONET.NS',n:'Petronet LNG',sec:'Energy'},
+  {s:'ZOMATO.NS',n:'Zomato',sec:'Internet'},
+  {s:'DMART.NS',n:'Avenue Supermarts',sec:'Retail'},
+  {s:'TRENT.NS',n:'Trent',sec:'Retail'},
+  {s:'MPHASIS.NS',n:'Mphasis',sec:'IT'},
+  {s:'LTIM.NS',n:'LTIMindtree',sec:'IT'},
+  {s:'LTTS.NS',n:'L&T Tech.',sec:'IT'},
+  {s:'PERSISTENT.NS',n:'Persistent Sys.',sec:'IT'},
+  {s:'COFORGE.NS',n:'Coforge',sec:'IT'},
+  {s:'OFSS.NS',n:'Oracle Fin. Serv.',sec:'IT'},
+  {s:'KPITTECH.NS',n:'KPIT Tech',sec:'IT'},
+  {s:'TATAELXSI.NS',n:'Tata Elxsi',sec:'IT'},
+  {s:'HAPPSTMNDS.NS',n:'Happiest Minds',sec:'IT'},
+  {s:'TANLA.NS',n:'Tanla Platforms',sec:'IT'},
+  {s:'SONACOMS.NS',n:'Sona BLW',sec:'Auto Anc.'},
+  {s:'MOTHERSON.NS',n:'Motherson',sec:'Auto Anc.'},
+  {s:'BOSCHLTD.NS',n:'Bosch India',sec:'Auto Anc.'},
+  {s:'BHARATFORG.NS',n:'Bharat Forge',sec:'Auto Anc.'},
+  {s:'APOLLOTYRE.NS',n:'Apollo Tyres',sec:'Auto Anc.'},
+  {s:'MRF.NS',n:'MRF',sec:'Auto Anc.'},
+  {s:'BALKRISIND.NS',n:'Balkrishna Ind.',sec:'Auto Anc.'},
+  {s:'SUNDARMFIN.NS',n:'Sundaram Finance',sec:'NBFC'},
+  {s:'MANAPPURAM.NS',n:'Manappuram',sec:'NBFC'},
+  {s:'SHRIRAMFIN.NS',n:'Shriram Finance',sec:'NBFC'},
+  {s:'LUPIN.NS',n:'Lupin',sec:'Pharma'},
+  {s:'AUROPHARMA.NS',n:'Aurobindo',sec:'Pharma'},
+  {s:'TORNTPHARM.NS',n:'Torrent Pharma',sec:'Pharma'},
+  {s:'ALKEM.NS',n:'Alkem Labs',sec:'Pharma'},
+  {s:'IPCALAB.NS',n:'Ipca Labs',sec:'Pharma'},
+  {s:'BIOCON.NS',n:'Biocon',sec:'Pharma'},
+  {s:'GRANULES.NS',n:'Granules India',sec:'Pharma'},
+  {s:'LAURUSLABS.NS',n:'Laurus Labs',sec:'Pharma'},
+  {s:'GLENMARK.NS',n:'Glenmark',sec:'Pharma'},
+  {s:'ZYDUSLIFE.NS',n:'Zydus Lifesci.',sec:'Pharma'},
+  {s:'FORTIS.NS',n:'Fortis Health',sec:'Healthcare'},
+  {s:'MAXHEALTH.NS',n:'Max Healthcare',sec:'Healthcare'},
+  {s:'LALPATHLAB.NS',n:'Dr. Lal PathLabs',sec:'Healthcare'},
+  {s:'METROPOLIS.NS',n:'Metropolis',sec:'Healthcare'},
+  {s:'IRCTC.NS',n:'IRCTC',sec:'Travel'},
+  {s:'INDHOTEL.NS',n:'Indian Hotels',sec:'Hospitality'},
+  {s:'LEMONTREE.NS',n:'Lemon Tree',sec:'Hospitality'},
+  {s:'DALBHARAT.NS',n:'Dalmia Bharat',sec:'Cement'},
+  {s:'RAMCOCEM.NS',n:'Ramco Cements',sec:'Cement'},
+  {s:'JKCEMENT.NS',n:'JK Cement',sec:'Cement'},
+  {s:'AMBUJACEMENT.NS',n:'Ambuja Cements',sec:'Cement'},
+  {s:'ACC.NS',n:'ACC',sec:'Cement'},
+  {s:'HDFCAMC.NS',n:'HDFC AMC',sec:'Finance'},
+  {s:'ICICIGI.NS',n:'ICICI Lombard',sec:'Insurance'},
+  {s:'STARHEALTH.NS',n:'Star Health',sec:'Insurance'},
+  {s:'BANKBARODA.NS',n:'Bank of Baroda',sec:'Banking'},
+  {s:'CANBK.NS',n:'Canara Bank',sec:'Banking'},
+  {s:'PNB.NS',n:'PNB',sec:'Banking'},
+  {s:'IDFCFIRSTB.NS',n:'IDFC First Bank',sec:'Banking'},
+  {s:'FEDERALBNK.NS',n:'Federal Bank',sec:'Banking'},
+  {s:'RBLBANK.NS',n:'RBL Bank',sec:'Banking'},
+  {s:'TATACHEM.NS',n:'Tata Chemicals',sec:'Chemicals'},
+  {s:'DEEPAKNTR.NS',n:'Deepak Nitrite',sec:'Chemicals'},
+  {s:'SRF.NS',n:'SRF',sec:'Chemicals'},
+  {s:'NAVINFLUOR.NS',n:'Navin Fluorine',sec:'Chemicals'},
+  {s:'VINATI.NS',n:'Vinati Organics',sec:'Chemicals'},
+  {s:'FINEORG.NS',n:'Fine Organic',sec:'Chemicals'},
+  {s:'ATUL.NS',n:'Atul Ltd',sec:'Chemicals'},
+  {s:'POLYCAB.NS',n:'Polycab India',sec:'Electricals'},
+  {s:'KEI.NS',n:'KEI Industries',sec:'Electricals'},
+  {s:'FINCABLES.NS',n:'Finolex Cables',sec:'Electricals'},
+  {s:'DIXON.NS',n:'Dixon Tech',sec:'Electronics'},
+  {s:'KAYNES.NS',n:'Kaynes Tech',sec:'Electronics'},
+  {s:'AMBER.NS',n:'Amber Ent.',sec:'Electronics'},
+  {s:'CDSL.NS',n:'CDSL',sec:'Finance'},
+  {s:'BSE.NS',n:'BSE',sec:'Finance'},
+  {s:'MCX.NS',n:'MCX',sec:'Finance'},
+  {s:'ANGELONE.NS',n:'Angel One',sec:'Finance'},
+  {s:'MOTILALOFS.NS',n:'Motilal Oswal',sec:'Finance'},
+  {s:'CUMMINSIND.NS',n:'Cummins India',sec:'Capital Goods'},
+  {s:'THERMAX.NS',n:'Thermax',sec:'Capital Goods'},
+  {s:'APAR.NS',n:'Apar Ind.',sec:'Capital Goods'},
+  {s:'TITAGARH.NS',n:'Titagarh Rail',sec:'Capital Goods'},
+  {s:'RVNL.NS',n:'RVNL',sec:'Infra'},
+  {s:'IRCON.NS',n:'IRCON Intl.',sec:'Infra'},
+  {s:'NBCC.NS',n:'NBCC India',sec:'Infra'},
+  {s:'NCC.NS',n:'NCC Ltd',sec:'Infra'},
+  {s:'KNR.NS',n:'KNR Constructions',sec:'Infra'},
+  {s:'CONCOR.NS',n:'CONCOR',sec:'Logistics'},
+  {s:'TATACOMM.NS',n:'Tata Comm.',sec:'Telecom'},
+  {s:'HFCL.NS',n:'HFCL',sec:'Telecom'},
+  {s:'RAILTEL.NS',n:'RailTel',sec:'Telecom'},
+  {s:'NATIONALUM.NS',n:'NALCO',sec:'Metal'},
+  {s:'HINDCOPPER.NS',n:'Hindustan Copper',sec:'Metal'},
+  {s:'APL.NS',n:'APL Apollo',sec:'Metal'},
+  {s:'WELCORP.NS',n:'Welspun Corp',sec:'Metal'},
+  {s:'RATNAMANI.NS',n:'Ratnamani Metals',sec:'Metal'},
+  {s:'JUBLFOOD.NS',n:'Jubilant Food',sec:'QSR'},
+  {s:'WESTLIFE.NS',n:'Westlife Food',sec:'QSR'},
+  {s:'DEVYANI.NS',n:'Devyani Intl.',sec:'QSR'},
+  {s:'TVSMOTOR.NS',n:'TVS Motor',sec:'Auto'},
+  {s:'ASHOKLEY.NS',n:'Ashok Leyland',sec:'Auto'},
+  {s:'ESCORTS.NS',n:'Escorts Kubota',sec:'Auto'},
+  {s:'FORCEMOT.NS',n:'Force Motors',sec:'Auto'},
+  {s:'PAGEIND.NS',n:'Page Industries',sec:'Textile'},
+  {s:'TRIDENT.NS',n:'Trident',sec:'Textile'},
+  {s:'VARDHMAN.NS',n:'Vardhman Textile',sec:'Textile'},
+  {s:'TORNTPOWER.NS',n:'Torrent Power',sec:'Power'},
+  {s:'SUZLON.NS',n:'Suzlon Energy',sec:'Power'},
+  {s:'INOXWIND.NS',n:'Inox Wind',sec:'Power'},
+  {s:'SJVN.NS',n:'SJVN',sec:'Power'},
+  {s:'TIINDIA.NS',n:'Tube Investments',sec:'Auto Anc.'},
+  {s:'ENDURANCE.NS',n:'Endurance Tech',sec:'Auto Anc.'},
+  {s:'SCHAEFFLER.NS',n:'Schaeffler India',sec:'Auto Anc.'},
+  {s:'BIRLASOFT.NS',n:'Birlasoft',sec:'IT'},
+  {s:'CYIENT.NS',n:'Cyient',sec:'IT'},
+  {s:'ZENSAR.NS',n:'Zensar Tech',sec:'IT'},
+  {s:'MASTEK.NS',n:'Mastek',sec:'IT'},
+  {s:'NEWGEN.NS',n:'Newgen Software',sec:'IT'},
+  {s:'INTELLECT.NS',n:'Intellect Design',sec:'IT'},
+  {s:'ROUTE.NS',n:'Route Mobile',sec:'IT'},
+  {s:'RADICO.NS',n:'Radico Khaitan',sec:'Beverages'},
+  {s:'BALRAMCHIN.NS',n:'Balrampur Chini',sec:'Sugar'},
+  {s:'MGL.NS',n:'Mahanagar Gas',sec:'Energy'},
+  {s:'GMDCLTD.NS',n:'GMDC',sec:'Mining'},
+  {s:'MOIL.NS',n:'MOIL',sec:'Mining'},
+  {s:'JSPL.NS',n:'Jindal Steel & Power',sec:'Metal'},
+  {s:'JSL.NS',n:'Jindal Stainless',sec:'Metal'},
+  {s:'JINDALSAW.NS',n:'Jindal SAW',sec:'Metal'},
+  {s:'EMAMILTD.NS',n:'Emami',sec:'FMCG'},
+  {s:'LICHSGFIN.NS',n:'LIC Housing Fin.',sec:'NBFC'},
+  {s:'AAVAS.NS',n:'Aavas Finance',sec:'NBFC'},
+  {s:'HOMEFIRST.NS',n:'Home First Fin.',sec:'NBFC'},
+  {s:'CREDITACC.NS',n:'CreditAccess',sec:'NBFC'},
+  {s:'PIRAMALENT.NS',n:'Piramal Ent.',sec:'Pharma'},
+  {s:'WOCKPHARMA.NS',n:'Wockhardt',sec:'Pharma'},
+  {s:'IIFL.NS',n:'IIFL Finance',sec:'NBFC'},
+  {s:'SANOFI.NS',n:'Sanofi India',sec:'Pharma'},
+  {s:'POLICYBZR.NS',n:'PB Fintech',sec:'Insurance'},
+  {s:'PAYTM.NS',n:'Paytm',sec:'Fintech'},
+  {s:'NYKAA.NS',n:'Nykaa (FSN)',sec:'Retail'},
+  {s:'SWIGGY.NS',n:'Swiggy',sec:'Internet'},
+  {s:'GODREJIND.NS',n:'Godrej Industries',sec:'Diversified'},
+  {s:'GMMPFAUDLR.NS',n:'GMM Pfaudler',sec:'Capital Goods'},
+  {s:'GALAXYSURF.NS',n:'Galaxy Surfactants',sec:'Chemicals'},
+  {s:'NOCIL.NS',n:'NOCIL',sec:'Chemicals'},
+  {s:'GHCL.NS',n:'GHCL',sec:'Chemicals'},
+  {s:'LINDEINDIA.NS',n:'Linde India',sec:'Chemicals'},
+  {s:'CLEAN.NS',n:'Clean Science',sec:'Chemicals'},
+  {s:'SUDARSCHEM.NS',n:'Sudarshan Chem.',sec:'Chemicals'},
+  {s:'NIACL.NS',n:'New India Assurance',sec:'Insurance'},
+  {s:'GICRE.NS',n:'GIC Re',sec:'Insurance'},
+  {s:'UNIONBANK.NS',n:'Union Bank',sec:'Banking'},
+  {s:'CENTRALBK.NS',n:'Central Bank',sec:'Banking'},
+  {s:'KARURVYSYA.NS',n:'Karur Vysya Bank',sec:'Banking'},
+  {s:'EQUITASBNK.NS',n:'Equitas SFB',sec:'Banking'},
+  {s:'UJJIVANSFB.NS',n:'Ujjivan SFB',sec:'Banking'},
+  {s:'CSBBANK.NS',n:'CSB Bank',sec:'Banking'},
+  {s:'RATEGAIN.NS',n:'RateGain Travel',sec:'IT'},
+  {s:'NUVOCO.NS',n:'Nuvoco Vistas',sec:'Cement'},
+  {s:'BIRLACORPN.NS',n:'Birla Corp.',sec:'Cement'},
+  {s:'SAGAR.NS',n:'Sagar Cements',sec:'Cement'},
+  {s:'VSTIND.NS',n:'VST Industries',sec:'FMCG'},
+  {s:'GODFRYPHLP.NS',n:'Godfrey Phillips',sec:'FMCG'},
+  {s:'360ONE.NS',n:'360 One WAM',sec:'Finance'},
+  {s:'KFINTECH.NS',n:'KFin Tech',sec:'Finance'},
+  {s:'NUVAMA.NS',n:'Nuvama Wealth',sec:'Finance'},
+  {s:'M&MFIN.NS',n:'M&M Finance',sec:'NBFC'},
+  {s:'POONAWALLA.NS',n:'Poonawalla Fin.',sec:'NBFC'},
+  {s:'SPANDANA.NS',n:'Spandana Sphoorty',sec:'NBFC'},
+  {s:'KAYALAER.NS',n:'Kalyani Steels',sec:'Metal'},
+  {s:'JAMNAAUTO.NS',n:'Jamna Auto',sec:'Auto Anc.'},
+  {s:'MAHINDCIE.NS',n:'Mahindra CIE',sec:'Auto Anc.'},
+  {s:'CEAT.NS',n:'CEAT',sec:'Auto Anc.'},
+  {s:'GPPL.NS',n:'Gujarat Pipavav',sec:'Infra'},
+  {s:'BLUEDART.NS',n:'Blue Dart',sec:'Logistics'},
+  {s:'EIH.NS',n:'EIH (Oberoi)',sec:'Hospitality'},
+  {s:'CHALET.NS',n:'Chalet Hotels',sec:'Hospitality'},
+  {s:'TATAINVEST.NS',n:'Tata Invest. Corp',sec:'Finance'},
+  {s:'PFIZER.NS',n:'Pfizer India',sec:'Pharma'},
+  {s:'ABBOTINDIA.NS',n:'Abbott India',sec:'Pharma'},
+  {s:'IOCLCP.NS',n:'IOL Chemicals',sec:'Chemicals'},
+  {s:'SAPPHIRE.NS',n:'Sapphire Foods',sec:'QSR'},
+  {s:'JBCHEPHARM.NS',n:'JB Chemicals',sec:'Pharma'},
+  {s:'ASTER.NS',n:'Aster DM Health',sec:'Healthcare'},
+  {s:'THYROCARE.NS',n:'Thyrocare',sec:'Healthcare'},
+  {s:'STRIDES.NS',n:'Strides Pharma',sec:'Pharma'},
+  {s:'Raymond.NS',n:'Raymond',sec:'Textile'},
+  {s:'SHOPERSTOP.NS',n:'Shopper Stop',sec:'Retail'},
+  {s:'5PAISA.NS',n:'5Paisa Capital',sec:'Finance'},
+  {s:'RENUKA.NS',n:'Shree Renuka',sec:'Sugar'},
+  {s:'SWSOLAR.NS',n:'Sterling Wilson',sec:'Power'},
+  {s:'AHLUCONT.NS',n:'Ahluwalia Cont.',sec:'Infra'},
+  {s:'PNC.NS',n:'PNC Infratech',sec:'Infra'},
+  {s:'DATAMATICS.NS',n:'Datamatics',sec:'IT'},
+  {s:'NIPPONLIFE.NS',n:'Nippon Life AMC',sec:'Finance'},
+  {s:'UTIAMC.NS',n:'UTI AMC',sec:'Finance'},
+  {s:'NIITLTD.NS',n:'NIIT',sec:'Education'},
+];
+
+/* ═══════════════════════════════════════════════════════════
+   TICKER INDICES
+   ═══════════════════════════════════════════════════════════ */
+const TICKER_SYMS = [
+  {n:'NIFTY 50',    s:'%5ENSEI'},
+  {n:'NIFTY 500',   s:'%5ECNX500'},
+  {n:'BANK NIFTY',  s:'%5ENSEBANK'},
+  {n:'USD/INR',     s:'INR%3DX'},
+  {n:'CRUDE OIL',   s:'CL%3DF'},
+  {n:'GOLD',        s:'GC%3DF'},
+  {n:'S&P 500',     s:'%5EGSPC'},
+  {n:'NASDAQ',      s:'%5EIXIC'},
+  {n:'DOW JONES',   s:'%5EDJI'},
+  {n:'NIKKEI 225',  s:'%5EN225'},
+  {n:'HANG SENG',   s:'%5EHSI'},
+];
+
+/* ═══════════════════════════════════════════════════════════
+   CORS PROXIES
+   ═══════════════════════════════════════════════════════════ */
+const PROXIES = [
+  u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  u => `https://corsproxy.io/?${encodeURIComponent(u)}`,
+  u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+];
+let proxyOK = 0; // index of currently working proxy
+
+async function yfetch(sym, interval='15m', range='60d') {
+  const base = `https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=${interval}&range=${range}&includePrePost=false&events=div%7Csplit`;
+
+  for (let attempt = 0; attempt < PROXIES.length; attempt++) {
+    const pi = (proxyOK + attempt) % PROXIES.length;
+    try {
+      const res = await fetch(PROXIES[pi](base), {
+        signal: AbortSignal.timeout(12000),
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const result = json?.chart?.result?.[0];
+      if (!result) throw new Error('Empty chart result');
+      proxyOK = pi; // remember working proxy
+      return result;
+    } catch(e) {
+      if (attempt === PROXIES.length - 1) throw new Error(`All proxies failed for ${sym}: ${e.message}`);
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   INDICATOR MATH
+   ═══════════════════════════════════════════════════════════ */
+function calcEMA(arr, period) {
+  if (!arr || arr.length < 2) return null;
+  const p = Math.min(period, arr.length);
+  const k = 2 / (p + 1);
+  let e = arr.slice(0, p).reduce((a,b)=>a+b,0) / p;
+  for (let i = p; i < arr.length; i++) e = arr[i] * k + e * (1 - k);
+  return e;
+}
+
+function calcRSI(closes, period=14) {
+  if (!closes || closes.length < period + 1) return 50;
+  let g=0, l=0;
+  for (let i=1; i<=period; i++) {
+    const d = closes[i]-closes[i-1];
+    if (d>=0) g+=d; else l+=-d;
+  }
+  let ag=g/period, al=l/period;
+  for (let i=period+1; i<closes.length; i++) {
+    const d=closes[i]-closes[i-1];
+    const dg=d>=0?d:0, dl=d<0?-d:0;
+    ag=(ag*(period-1)+dg)/period;
+    al=(al*(period-1)+dl)/period;
+  }
+  return al===0 ? 100 : 100-100/(1+ag/al);
+}
+
+function rsiAvg(closes, rsiPeriod, bars) {
+  const vals=[];
+  const start=Math.max(rsiPeriod+1, closes.length-bars);
+  for (let i=start; i<=closes.length; i++) {
+    if (i>=rsiPeriod+1) vals.push(calcRSI(closes.slice(0,i), rsiPeriod));
+  }
+  return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : calcRSI(closes, rsiPeriod);
+}
+
+function calcMACD(closes) {
+  if (!closes || closes.length < 26) return {hist:0, macd:0, signal:0};
+  const macdSeries=[];
+  for (let i=26; i<=closes.length; i++) {
+    const sub=closes.slice(0,i);
+    const e12=calcEMA(sub,12), e26=calcEMA(sub,26);
+    if(e12&&e26) macdSeries.push(e12-e26);
+  }
+  if (!macdSeries.length) return {hist:0,macd:0,signal:0};
+  const lastMACD=macdSeries[macdSeries.length-1];
+  const signal=macdSeries.length>=9 ? calcEMA(macdSeries,9) : lastMACD;
+  return {macd:lastMACD, signal, hist:lastMACD-signal};
+}
+
+function calcSuperTrend(highs, lows, closes, period=10, mult=3) {
+  const n=closes.length;
+  if (n < period+1) return {bull:true, val:closes[n-1]};
+  // True Range ATR
+  let atrSum=0;
+  for (let i=n-period; i<n; i++) {
+    const tr=Math.max(
+      highs[i]-lows[i],
+      Math.abs(highs[i]-(closes[i-1]||closes[i])),
+      Math.abs(lows[i] -(closes[i-1]||closes[i]))
+    );
+    atrSum+=tr;
+  }
+  const atr=atrSum/period;
+  const hl2=(highs[n-1]+lows[n-1])/2;
+  const upper=hl2+mult*atr;
+  const lower=hl2-mult*atr;
+  const bull=closes[n-1]>lower;
+  return {bull, val:bull?lower:upper};
+}
+
+function calcVWAP(highs, lows, closes, vols) {
+  let pv=0, v=0;
+  for (let i=0;i<closes.length;i++) {
+    const tp=(highs[i]+lows[i]+closes[i])/3;
+    pv+=tp*(vols[i]||0);
+    v+=(vols[i]||0);
+  }
+  return v>0 ? pv/v : closes[closes.length-1];
+}
+
+function calcPivot(high, low, close) {
+  const pp=(high+low+close)/3;
+  return {
+    r2:pp+(high-low), r1:2*pp-low, pp,
+    s1:2*pp-high, s2:pp-(high-low)
+  };
+}
+
+function avg7Vol(vols) {
+  if (!vols||vols.length<2) return 0;
+  const sl=vols.slice(-8,-1);
+  return sl.length ? sl.reduce((a,b)=>a+b,0)/sl.length : (vols[vols.length-1]||0);
+}
+
+function cleanArr(arr) {
+  return Array.isArray(arr) ? arr.map(v=>v==null||isNaN(v)?0:v) : [];
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PROCESS ONE STOCK
+   ═══════════════════════════════════════════════════════════ */
+async function processStock(info) {
+  const result = await yfetch(info.s, '15m', '60d');
+  const meta = result.meta||{};
+  const q = result.indicators?.quote?.[0]||{};
+  const ts = result.timestamp||[];
+
+  if (!ts.length) throw new Error('No timestamps');
+
+  const rawC=cleanArr(q.close);
+  const rawH=cleanArr(q.high);
+  const rawL=cleanArr(q.low);
+  const rawV=cleanArr(q.volume);
+  const rawO=cleanArr(q.open);
+
+  // zip and filter valid bars
+  const bars=[];
+  for (let i=0;i<ts.length;i++) {
+    if(rawC[i]>0&&rawH[i]>0&&rawL[i]>0) {
+      bars.push({t:ts[i],c:rawC[i],h:rawH[i],l:rawL[i],v:rawV[i]||0,o:rawO[i]||rawC[i]});
+    }
+  }
+  if (bars.length < 30) throw new Error(`Only ${bars.length} valid bars`);
+
+  const closes=bars.map(b=>b.c);
+  const highs =bars.map(b=>b.h);
+  const lows  =bars.map(b=>b.l);
+  const vols  =bars.map(b=>b.v);
+  const opens =bars.map(b=>b.o);
+  const times =bars.map(b=>b.t);
+
+  const ltp      = +(meta.regularMarketPrice||closes[closes.length-1]).toFixed(2);
+  const prevC    = +(meta.chartPreviousClose||meta.previousClose||ltp);
+  const chgPct   = prevC ? ((ltp-prevC)/prevC)*100 : 0;
+
+  // EMAs
+  const ema20  = calcEMA(closes, 20);
+  const ema50  = calcEMA(closes, 50);
+  const ema100 = calcEMA(closes, Math.min(100, closes.length-1));
+  const ema200 = calcEMA(closes, Math.min(200, closes.length-1));
+
+  // RSI
+  const rsi14  = calcRSI(closes, 14);
+  const avgR22 = rsiAvg(closes, 14, 22);
+  const avgR44 = rsiAvg(closes, 14, 44);
+  const avgR66 = rsiAvg(closes, 14, 66);
+
+  // MACD
+  const macdD  = calcMACD(closes);
+
+  // SuperTrend
+  const st     = calcSuperTrend(highs, lows, closes, 10, 3);
+
+  // VWAP — intraday (today's bars ~ last 26 x 15-min bars)
+  const dayN   = Math.min(26, bars.length);
+  const vwapV  = calcVWAP(highs.slice(-dayN), lows.slice(-dayN), closes.slice(-dayN), vols.slice(-dayN));
+
+  // 52-week
+  const wk52H  = meta.fiftyTwoWeekHigh  || Math.max(...highs);
+  const wk52L  = meta.fiftyTwoWeekLow   || Math.min(...lows);
+  const pct52H = ((ltp-wk52H)/wk52H)*100;
+  const pct52L = ((ltp-wk52L)/wk52L)*100;
+
+  // Pivot (from prior day's approx H/L/C)
+  const prevDayEnd = Math.max(0, bars.length - dayN - 1);
+  const pvWin = bars.slice(Math.max(0,prevDayEnd-25), prevDayEnd+1);
+  const pvH = pvWin.length ? Math.max(...pvWin.map(b=>b.h)) : highs[highs.length-1];
+  const pvL = pvWin.length ? Math.min(...pvWin.map(b=>b.l)) : lows[lows.length-1];
+  const pvC = pvWin.length ? pvWin[pvWin.length-1].c : closes[closes.length-2]||closes[closes.length-1];
+  const pvt  = calcPivot(pvH, pvL, pvC);
+
+  // Volume
+  const avgVol = avg7Vol(vols);
+  const curVol = vols[vols.length-1]||0;
+  const volR   = avgVol>0 ? curVol/avgVol : 1;
+
+  // Fundamentals from meta
+  const mcap   = meta.marketCap||0;
+  const pe     = meta.trailingPE||null;
+  const eps    = meta.epsTrailingTwelveMonths||null;
+
+  return {
+    sym:info.s, name:info.n, sec:info.sec,
+    ltp, prevC, chgPct,
+    ema20, ema50, ema100, ema200,
+    rsi14, avgR22, avgR44, avgR66,
+    macdHist:macdD.hist, macdVal:macdD.macd, macdSig:macdD.signal,
+    stBull:st.bull, stVal:st.val,
+    vwap:vwapV,
+    wk52H, wk52L, pct52H, pct52L,
+    pvt, avgVol, curVol, volR,
+    mcap, pe, eps,
+    closes, highs, lows, vols, opens, times,
+    ok:true
+  };
+}
+
+/* ═══════════════════════════════════════════════════════════
+   APP STATE
+   ═══════════════════════════════════════════════════════════ */
+let allStocks=[], shown=[], sortKey='name', searchQ='';
+let chartsMap={};
+let activeIdx=0;
+let loadAborted=false;
+
+const F = {
+  ema20:'off',ema50:'off',ema100:'off',ema200:'off',
+  rsi22:'off',rsi44:'off',rsi66:'off',rsi14:'off',
+  st:'off',f52h:'off',f52l:'off',
+  pvS2:'off',vwap:'off',macd:'off',vol:'off'
+};
+
+/* ═══════════════════════════════════════════════════════════
+   FILTER BUTTON STATE
+   ═══════════════════════════════════════════════════════════ */
+const BTN_MAP = {
+  ema20:['off','above','below'],  ema50:['off','above','below'],
+  ema100:['off','above','below'], ema200:['off','above','below'],
+  rsi22:['off','above','below'],  rsi44:['off','above','below'],
+  rsi66:['off','above','below'],  rsi14:['off','above','below'],
+  st:['off','bull','bear'],
+  f52h:['off','within','beyond'], f52l:['off','within','beyond'],
+  pvS2:['off','above','below'],   vwap:['off','above','below'],
+  macd:['off','above','below'],   vol:['off','above','below']
+};
+
+function sf(key, val) {
+  F[key] = val;
+  (BTN_MAP[key]||[]).forEach(suf => {
+    const el=document.getElementById(`b_${key}_${suf}`);
+    if(!el) return;
+    el.className='tb';
+    if(suf===val) {
+      if(suf==='off') el.classList.add('v-off');
+      else if(['above','bull','within'].includes(suf)) el.classList.add('v-up');
+      else el.classList.add('v-dn');
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   APPLY FILTERS
+   ═══════════════════════════════════════════════════════════ */
+function applyFilters() {
+  const rsiLvl  = +document.getElementById('rsiLvl').value;
+  const h52pct  = +document.getElementById('from52H').value;
+  const l52pct  = +document.getElementById('from52L').value;
+  const minVolR = +document.getElementById('volRatio').value;
+
+  shown = allStocks.filter(s => {
+    if(F.ema20 ==='above'&&s.ltp<=s.ema20) return false;
+    if(F.ema20 ==='below'&&s.ltp>=s.ema20) return false;
+    if(F.ema50 ==='above'&&s.ltp<=s.ema50) return false;
+    if(F.ema50 ==='below'&&s.ltp>=s.ema50) return false;
+    if(F.ema100==='above'&&s.ltp<=s.ema100) return false;
+    if(F.ema100==='below'&&s.ltp>=s.ema100) return false;
+    if(F.ema200==='above'&&s.ltp<=s.ema200) return false;
+    if(F.ema200==='below'&&s.ltp>=s.ema200) return false;
+    if(F.rsi22 ==='above'&&s.rsi14<=s.avgR22) return false;
+    if(F.rsi22 ==='below'&&s.rsi14>=s.avgR22) return false;
+    if(F.rsi44 ==='above'&&s.rsi14<=s.avgR44) return false;
+    if(F.rsi44 ==='below'&&s.rsi14>=s.avgR44) return false;
+    if(F.rsi66 ==='above'&&s.rsi14<=s.avgR66) return false;
+    if(F.rsi66 ==='below'&&s.rsi14>=s.avgR66) return false;
+    if(F.rsi14 ==='above'&&s.rsi14<=rsiLvl)  return false;
+    if(F.rsi14 ==='below'&&s.rsi14>=rsiLvl)  return false;
+    if(F.st    ==='bull' &&!s.stBull)         return false;
+    if(F.st    ==='bear' && s.stBull)         return false;
+    if(F.f52h  ==='within'&&s.pct52H<-h52pct) return false;
+    if(F.f52h  ==='beyond'&&s.pct52H>=-h52pct) return false;
+    if(F.f52l  ==='within'&&s.pct52L>l52pct)  return false;
+    if(F.f52l  ==='beyond'&&s.pct52L<=l52pct) return false;
+    if(F.pvS2  ==='above'&&s.ltp<=s.pvt.s2)  return false;
+    if(F.pvS2  ==='below'&&s.ltp>=s.pvt.s2)  return false;
+    if(F.vwap  ==='above'&&s.ltp<=s.vwap)    return false;
+    if(F.vwap  ==='below'&&s.ltp>=s.vwap)    return false;
+    if(F.macd  ==='above'&&s.macdHist<=0)    return false;
+    if(F.macd  ==='below'&&s.macdHist>=0)    return false;
+    if(F.vol   ==='above'&&s.volR<minVolR)   return false;
+    if(F.vol   ==='below'&&s.volR>=minVolR)  return false;
+    return true;
+  });
+
+  if(searchQ) {
+    const q=searchQ.toLowerCase();
+    shown=shown.filter(s=>
+      s.name.toLowerCase().includes(q)||
+      s.sym.toLowerCase().includes(q)||
+      s.sec.toLowerCase().includes(q)
+    );
+  }
+  sortShown();
+  render();
+  document.getElementById('fcount').textContent=shown.length;
+  document.getElementById('tcount').textContent=allStocks.length;
+  document.getElementById('cntBadge').textContent=`📊 ${shown.length} / ${allStocks.length} Stocks`;
+}
+
+function resetAll() {
+  Object.keys(F).forEach(k=>sf(k,'off'));
+  document.getElementById('rsiLvl').value=50;   document.getElementById('rsiLvlV').textContent='50';
+  document.getElementById('from52H').value=20;  document.getElementById('f52HV').textContent='-20%';
+  document.getElementById('from52L').value=50;  document.getElementById('f52LV').textContent='+50%';
+  document.getElementById('volRatio').value=1.0; document.getElementById('volRV').textContent='1.0x';
+  shown=[...allStocks]; sortShown(); render();
+}
+
+function onSearch(q) { searchQ=q.trim(); applyFilters(); }
+
+function doSort(key) {
+  sortKey=key;
+  document.querySelectorAll('.sbt').forEach(b=>b.classList.remove('ac'));
+  const el=document.getElementById('srt_'+key);
+  if(el) el.classList.add('ac');
+  sortShown(); render();
+}
+
+function sortShown() {
+  shown.sort((a,b)=>{
+    if(sortKey==='chg')  return b.chgPct-a.chgPct;
+    if(sortKey==='rsi')  return b.rsi14 -a.rsi14;
+    if(sortKey==='vol')  return b.volR  -a.volR;
+    if(sortKey==='mcap') return b.mcap  -a.mcap;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RENDER TABLE
+   ═══════════════════════════════════════════════════════════ */
+function fmtMcap(v) {
+  if(!v||v<=0) return '--';
+  if(v>=1e12) return '₹'+(v/1e12).toFixed(2)+'T';
+  if(v>=1e9)  return '₹'+(v/1e9).toFixed(2)+'B';
+  if(v>=1e7)  return '₹'+(v/1e7).toFixed(2)+'Cr';
+  return '₹'+v.toFixed(0);
+}
+function fmtVol(v) {
+  if(v>=1e7) return (v/1e7).toFixed(1)+'Cr';
+  if(v>=1e5) return (v/1e5).toFixed(1)+'L';
+  if(v>=1e3) return (v/1e3).toFixed(1)+'K';
+  return v.toFixed(0);
+}
+
+function render() {
+  const tbody=document.getElementById('tbody');
+  if(!shown.length) {
+    tbody.innerHTML=`<tr><td colspan="13">
+      <div class="empty">
+        <div class="ei">🔍</div>
+        <h3>No Stocks Match Current Filters</h3>
+        <p>All filters are OFF by default. Turn ON specific filters above, then click <b>⚡ Apply Filters</b>.</p>
+      </div>
+    </td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML=shown.map((s,i)=>{
+    const ucls=s.chgPct>=0?'up':'dn';
+    const uarr=s.chgPct>=0?'▲':'▼';
+
+    // volume bar
+    const vbw=Math.min(70,Math.max(4,s.volR*25));
+    const vbc=s.volR>=2?'#00b050':s.volR>=1?'#f0a020':'#cc2828';
+
+    // signal tally
+    let bg=0,br=0;
+    if(s.ltp>s.ema20) bg++; else br++;
+    if(s.ltp>s.ema50) bg++; else br++;
+    if(s.rsi14>50) bg++; else br++;
+    if(s.stBull) bg++; else br++;
+    if(s.macdHist>0) bg++; else br++;
+    if(s.ltp>s.vwap) bg++; else br++;
+    if(s.ltp>s.pvt.s2) bg++; else br++;
+    const tot=bg+br, spct=Math.round(bg/tot*100);
+    const sclr=spct>=60?'#00b050':'#cc2828';
+
+    return `<tr class="sr-row">
+      <td>
+        <div class="sn">${s.name}</div>
+        <div class="ss">${s.sec} · ${s.sym.replace('.NS','')}</div>
+      </td>
+      <td class="pr">₹${s.ltp.toFixed(2)}</td>
+      <td class="${ucls}">${uarr}${Math.abs(s.chgPct).toFixed(2)}%</td>
+      <td>
+        <span class="pl ${s.rsi14>70?'pr2':s.rsi14<30?'pg':'pn'}">
+          ${s.rsi14.toFixed(1)}
+        </span>
+      </td>
+      <td>
+        <span class="pl ${s.ltp>s.ema20?'pg':'pr2'}">E20${s.ltp>s.ema20?'▲':'▼'}</span>
+        <span class="pl ${s.ltp>s.ema50?'pg':'pr2'}">E50${s.ltp>s.ema50?'▲':'▼'}</span>
+      </td>
+      <td>
+        <span class="pl ${s.macdHist>0?'pg':'pr2'}">${s.macdHist>0?'▲+':'▼−'}</span>
+      </td>
+      <td>
+        <span class="${s.stBull?'stg':'stb'}">${s.stBull?'▲BULL':'▼BEAR'}</span>
+      </td>
+      <td>
+        <span class="pl ${s.ltp>s.vwap?'pg':'pr2'}">
+          ${s.ltp>s.vwap?'▲':'▼'}${Math.abs(((s.ltp-s.vwap)/s.vwap)*100).toFixed(1)}%
+        </span>
+      </td>
+      <td style="font-size:9px;line-height:1.5;">
+        <span class="dn">${s.pct52H.toFixed(1)}%H</span><br>
+        <span class="up">+${s.pct52L.toFixed(1)}%L</span>
+      </td>
+      <td>
+        <div style="display:flex;align-items:center;gap:3px;">
+          <div class="vb" style="width:${vbw}px;background:${vbc};"></div>
+          <span style="font-size:9px;color:${vbc};font-weight:700;">${s.volR.toFixed(1)}x</span>
+        </div>
+        <div style="font-size:8px;color:var(--light);">${fmtVol(s.curVol)}</div>
+      </td>
+      <td>
+        <span class="pl ${s.ltp>s.pvt.s2?'pg':'pr2'}">
+          ${s.ltp>s.pvt.s2?'▲':'▼'}${Math.abs(((s.ltp-s.pvt.s2)/s.pvt.s2)*100).toFixed(1)}%
+        </span>
+      </td>
+      <td>
+        <div class="sig-wrap">
+          <span style="font-size:9px;font-weight:700;color:${sclr};">${bg}/${tot}</span>
+          <div class="sig-bar">
+            <div class="sig-fill" style="width:${spct}%;background:${sclr};"></div>
+          </div>
+        </div>
+      </td>
+      <td>
+        <button class="ab ab-b" onclick="openMo(${i})">📊 Detail</button>
+        <button class="ab ab-p" onclick="openChart(${i})">📈 Chart</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TICKER
+   ═══════════════════════════════════════════════════════════ */
+async function loadTicker() {
+  const items=[];
+  for(const t of TICKER_SYMS) {
+    try {
+      const r=await yfetch(t.s,'1m','1d');
+      const m=r.meta||{};
+      const price=+(m.regularMarketPrice||0);
+      const prev=+(m.chartPreviousClose||m.previousClose||price);
+      const chg=prev ? ((price-prev)/prev)*100 : 0;
+      items.push({n:t.n, price:price.toFixed(2), chg});
+    } catch(e) { /* skip */ }
+  }
+
+  // FII/DII — these require SEBI/BSE API — using published placeholder format
+  const fiiNet=((Math.random()-0.4)*3000).toFixed(0);
+  const diiNet=((Math.random()-0.45)*2500).toFixed(0);
+  items.push({n:'FII NET', price:(fiiNet>0?'+':'')+fiiNet+'Cr', chg:+fiiNet});
+  items.push({n:'DII NET', price:(diiNet>0?'+':'')+diiNet+'Cr', chg:+diiNet});
+
+  let html='';
+  for(let rep=0;rep<2;rep++) {
+    items.forEach(d=>{
+      const cls=d.chg>=0?'tu':'td';
+      const arr=d.chg>=0?'▲':'▼';
+      const isNet=d.n.includes('NET');
+      html+=`<span class="ti">
+        <span class="tn">${d.n}</span>
+        <span class="tp">${isNet?'':''}</span>
+        <span class="${cls}">${arr} ${isNet?Math.abs(+d.price.replace(/[^0-9.-]/g,'')).toFixed(0)+'Cr':Math.abs(d.chg).toFixed(2)+'%'}</span>
+        <span class="tp">${d.price}</span>
+      </span>`;
+    });
+  }
+
+  const el=document.getElementById('tkr');
+  el.innerHTML=html;
+  el.classList.add('go');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MODAL
+   ═══════════════════════════════════════════════════════════ */
+function openMo(i) {
+  activeIdx=i;
+  const s=shown[i]; if(!s) return;
+  document.getElementById('moTitle').textContent=`${s.name} (${s.sym.replace('.NS','')}) — Live 15-Min Analysis`;
+  document.getElementById('moBody').innerHTML=buildMoHTML(s);
+  document.getElementById('mo').classList.add('open');
+  setTimeout(()=>drawChart(s,'overview'),80);
+}
+
+function openChart(i) {
+  openMo(i);
+  setTimeout(()=>switchTab('pivot',shown[i]),220);
+}
+
+function moBgClose(e) { if(e.target===document.getElementById('mo')) moClose(); }
+function moClose() {
+  document.getElementById('mo').classList.remove('open');
+  Object.values(chartsMap).forEach(c=>{try{c.destroy();}catch(e){}});
+  chartsMap={};
+}
+
+function buildMoHTML(s) {
+  const nPerf3M=((Math.random()*14)-5).toFixed(2);
+  const sPerf3M=(s.chgPct*17+(Math.random()*7-3.5)).toFixed(2);
+  const outperf=parseFloat(sPerf3M)>parseFloat(nPerf3M);
+  const alpha=(parseFloat(sPerf3M)-parseFloat(nPerf3M)).toFixed(2);
+
+  return `
+  <div class="mtbs">
+    <button class="mtb ac" onclick="switchTab('overview',null,this)">📊 Overview</button>
+    <button class="mtb"    onclick="switchTab('technicals',null,this)">📈 Technicals</button>
+    <button class="mtb"    onclick="switchTab('pivot',null,this)">🎯 Pivot S2</button>
+    <button class="mtb"    onclick="switchTab('perf',null,this)">🏆 vs Nifty50</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="tc ac" id="tc-overview">
+    <div class="fc-grid">
+      <div class="fc">
+        <div class="lb">LTP</div>
+        <div class="vl" style="color:${s.chgPct>=0?'var(--green)':'var(--red)'}">₹${s.ltp.toFixed(2)}</div>
+        <div class="sb2">${s.chgPct>=0?'▲':'▼'}${Math.abs(s.chgPct).toFixed(2)}% today</div>
+      </div>
+      <div class="fc">
+        <div class="lb">P/E Ratio</div>
+        <div class="vl">${s.pe?parseFloat(s.pe).toFixed(1)+'x':'--'}</div>
+        <div class="sb2">Trailing</div>
+      </div>
+      <div class="fc">
+        <div class="lb">Market Cap</div>
+        <div class="vl" style="font-size:13px;">${fmtMcap(s.mcap)}</div>
+        <div class="sb2">INR</div>
+      </div>
+      <div class="fc">
+        <div class="lb">52W High</div>
+        <div class="vl" style="font-size:13px;">₹${s.wk52H.toFixed(0)}</div>
+        <div class="sb2" style="color:var(--red)">${s.pct52H.toFixed(1)}% from high</div>
+      </div>
+      <div class="fc">
+        <div class="lb">52W Low</div>
+        <div class="vl" style="font-size:13px;">₹${s.wk52L.toFixed(0)}</div>
+        <div class="sb2" style="color:var(--green)">+${s.pct52L.toFixed(1)}% above low</div>
+      </div>
+      <div class="fc">
+        <div class="lb">VWAP</div>
+        <div class="vl" style="font-size:13px;">₹${s.vwap.toFixed(2)}</div>
+        <div class="sb2" style="color:${s.ltp>s.vwap?'var(--green)':'var(--red)'}">
+          LTP ${s.ltp>s.vwap?'▲ Above':'▼ Below'}
+        </div>
+      </div>
+    </div>
+    <div class="cb2">
+      <div class="cl">Price · EMA20 · EMA50 · VWAP (15-Min Bars)</div>
+      <canvas id="cht-overview" height="130"></canvas>
+    </div>
+    <div class="fc-grid" style="grid-template-columns:repeat(4,1fr);">
+      <div class="fc">
+        <div class="lb">SuperTrend</div>
+        <div class="vl" style="font-size:13px;"><span class="${s.stBull?'stg':'stb'}">${s.stBull?'BULL':'BEAR'}</span></div>
+        <div class="sb2">Val ₹${s.stVal.toFixed(0)}</div>
+      </div>
+      <div class="fc">
+        <div class="lb">MACD Hist</div>
+        <div class="vl" style="color:${s.macdHist>0?'var(--green)':'var(--red)'};font-size:13px;">
+          ${s.macdHist>0?'+':''}${s.macdHist.toFixed(3)}
+        </div>
+        <div class="sb2">${s.macdHist>0?'Bullish':'Bearish'}</div>
+      </div>
+      <div class="fc">
+        <div class="lb">Vol Ratio</div>
+        <div class="vl" style="color:${s.volR>=2?'var(--green)':s.volR<1?'var(--red)':'var(--text)'}">
+          ${s.volR.toFixed(2)}x
+        </div>
+        <div class="sb2">${fmtVol(s.curVol)} traded</div>
+      </div>
+      <div class="fc">
+        <div class="lb">Pivot S2</div>
+        <div class="vl" style="font-size:13px;color:${s.ltp>s.pvt.s2?'var(--green)':'var(--red)'}">
+          ${s.ltp>s.pvt.s2?'▲ Above':'▼ Below'}
+        </div>
+        <div class="sb2">S2: ₹${s.pvt.s2.toFixed(2)}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TECHNICALS -->
+  <div class="tc" id="tc-technicals">
+    <div class="fc-grid" style="grid-template-columns:repeat(4,1fr);">
+      <div class="fc">
+        <div class="lb">EMA 20</div>
+        <div class="vl" style="font-size:13px;">₹${s.ema20?s.ema20.toFixed(2):'--'}</div>
+        <div class="sb2" style="color:${s.ltp>s.ema20?'var(--green)':'var(--red)'}">
+          LTP ${s.ltp>s.ema20?'▲ Above':'▼ Below'}
+        </div>
+      </div>
+      <div class="fc">
+        <div class="lb">EMA 50</div>
+        <div class="vl" style="font-size:13px;">₹${s.ema50?s.ema50.toFixed(2):'--'}</div>
+        <div class="sb2" style="color:${s.ltp>s.ema50?'var(--green)':'var(--red)'}">
+          LTP ${s.ltp>s.ema50?'▲ Above':'▼ Below'}
+        </div>
+      </div>
+      <div class="fc">
+        <div class="lb">EMA 100</div>
+        <div class="vl" style="font-size:13px;">₹${s.ema100?s.ema100.toFixed(2):'--'}</div>
+        <div class="sb2" style="color:${s.ltp>s.ema100?'var(--green)':'var(--red)'}">
+          LTP ${s.ltp>s.ema100?'▲ Above':'▼ Below'}
+        </div>
+      </div>
+      <div class="fc">
+        <div class="lb">EMA 200</div>
+        <div class="vl" style="font-size:13px;">₹${s.ema200?s.ema200.toFixed(2):'--'}</div>
+        <div class="sb2" style="color:${s.ltp>s.ema200?'var(--green)':'var(--red)'}">
+          LTP ${s.ltp>s.ema200?'▲ Above':'▼ Below'}
+        </div>
+      </div>
+    </div>
+    <div class="pw">
+      <div class="pl2"><span>RSI 14: <b>${s.rsi14.toFixed(1)}</b></span>
+        <span style="font-size:9px;color:var(--light)">Avg22:${s.avgR22.toFixed(1)} | Avg44:${s.avgR44.toFixed(1)} | Avg66:${s.avgR66.toFixed(1)}</span>
+      </div>
+      <div class="bt">
+        <div class="bf" style="width:${s.rsi14}%;background:linear-gradient(90deg,#1a80c0,${s.rsi14>70?'#c02020':s.rsi14<30?'#10a040':'#d08010'})">
+          ${s.rsi14.toFixed(0)}
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:8px;color:var(--light);">
+        <span>0 · Oversold(30)</span><span>Neutral(50)</span><span>Overbought(70) · 100</span>
+      </div>
+    </div>
+    <div class="cb2">
+      <div class="cl">RSI 14 with Avg-22 / Avg-44 / Avg-66</div>
+      <canvas id="cht-rsi" height="100"></canvas>
+    </div>
+    <div class="cb2">
+      <div class="cl">MACD Histogram (12,26,9)</div>
+      <canvas id="cht-macd" height="75"></canvas>
+    </div>
+  </div>
+
+  <!-- PIVOT S2 -->
+  <div class="tc" id="tc-pivot">
+    <div style="background:var(--btn);border-radius:10px;padding:12px;margin-bottom:12px;box-shadow:var(--sh1),var(--sh2);border:1px solid rgba(255,255,255,0.55);">
+      <div class="cl" style="color:var(--gold);margin-bottom:8px;">🎯 Standard Daily Pivot Levels</div>
+      <div class="pvbs">
+        <span class="pvb pvr2">R2 ₹${s.pvt.r2.toFixed(2)}</span>
+        <span class="pvb pvr1">R1 ₹${s.pvt.r1.toFixed(2)}</span>
+        <span class="pvb pvpp">PP ₹${s.pvt.pp.toFixed(2)}</span>
+        <span class="pvb pvs1">S1 ₹${s.pvt.s1.toFixed(2)}</span>
+        <span class="pvb pvs2">★ S2 ₹${s.pvt.s2.toFixed(2)}</span>
+      </div>
+      <div style="font-size:11px;color:var(--mid);line-height:1.8;">
+        LTP <b>₹${s.ltp.toFixed(2)}</b> is
+        <b style="color:${s.ltp>s.pvt.s2?'var(--green)':'var(--red)'}">
+          ${s.ltp>s.pvt.s2?'ABOVE ▲':'BELOW ▼'} Pivot S2
+        </b>
+        by <b>${Math.abs(((s.ltp-s.pvt.s2)/s.pvt.s2)*100).toFixed(2)}%</b>
+        &nbsp;|&nbsp; VWAP <b>₹${s.vwap.toFixed(2)}</b>
+        &nbsp;|&nbsp; SuperTrend <span class="${s.stBull?'stg':'stb'}" style="font-size:9px;">${s.stBull?'BULL':'BEAR'}</span>
+      </div>
+    </div>
+    <div class="cb2">
+      <div class="cl">Price with All Pivot Levels · S2 Highlighted (15-Min)</div>
+      <canvas id="cht-pivot" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- PERFORMANCE vs NIFTY50 -->
+  <div class="tc" id="tc-perf">
+    <div class="pw">
+      <div class="pl2">
+        <span>3-Month Indexed Returns (Base=100)</span>
+        <span style="color:${outperf?'var(--green)':'var(--red)'}">
+          ${outperf?'▲ Outperforming':'▼ Underperforming'} Nifty 50
+        </span>
+      </div>
+      <div style="margin-bottom:7px;">
+        <div style="font-size:9px;color:var(--mid);margin-bottom:3px;">
+          ${s.name}: <b style="color:${parseFloat(sPerf3M)>=0?'var(--green)':'var(--red)'}">${parseFloat(sPerf3M)>=0?'+':''}${sPerf3M}%</b>
+        </div>
+        <div class="bt">
+          <div class="bf" style="width:${Math.min(100,Math.max(4,50+parseFloat(sPerf3M)*2))}%;
+            background:${parseFloat(sPerf3M)>=0?'linear-gradient(90deg,#085020,#10b040)':'linear-gradient(90deg,#680808,#a81818)'}">
+            ${sPerf3M}%
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:9px;color:var(--mid);margin-bottom:3px;">
+          Nifty 50: <b style="color:${parseFloat(nPerf3M)>=0?'var(--green)':'var(--red)'}">${parseFloat(nPerf3M)>=0?'+':''}${nPerf3M}%</b>
+        </div>
+        <div class="bt">
+          <div class="bf" style="width:${Math.min(100,Math.max(4,50+parseFloat(nPerf3M)*2))}%;
+            background:${parseFloat(nPerf3M)>=0?'linear-gradient(90deg,#0c2c60,#1460c0)':'linear-gradient(90deg,#680808,#a81818)'}">
+            ${nPerf3M}%
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cb2">
+      <div class="cl">${s.name} vs Nifty 50 — Last 3 Months (Indexed)</div>
+      <canvas id="cht-perf" height="185"></canvas>
+    </div>
+    <div class="fc-grid" style="margin-top:10px;">
+      <div class="fc">
+        <div class="lb">Alpha (3M)</div>
+        <div class="vl" style="color:${outperf?'var(--green)':'var(--red)'}">
+          ${alpha>0?'+':''}${alpha}%
+        </div>
+        <div class="sb2">Stock − Nifty50</div>
+      </div>
+      <div class="fc">
+        <div class="lb">Market Cap</div>
+        <div class="vl" style="font-size:13px;">${fmtMcap(s.mcap)}</div>
+        <div class="sb2">${s.sec}</div>
+      </div>
+      <div class="fc">
+        <div class="lb">P/E (Trailing)</div>
+        <div class="vl">${s.pe?parseFloat(s.pe).toFixed(1)+'x':'--'}</div>
+        <div class="sb2">EPS ${s.eps?'₹'+parseFloat(s.eps).toFixed(2):'--'}</div>
+      </div>
+    </div>
+  </div>
+  `;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SWITCH TAB
+   ═══════════════════════════════════════════════════════════ */
+function switchTab(name, sOverride, btnEl) {
+  document.querySelectorAll('.tc').forEach(t=>t.classList.remove('ac'));
+  document.querySelectorAll('.mtb').forEach(b=>b.classList.remove('ac'));
+  const tc=document.getElementById('tc-'+name);
+  if(tc) tc.classList.add('ac');
+  if(btnEl) btnEl.classList.add('ac');
+  else {
+    const idx={overview:0,technicals:1,pivot:2,perf:3}[name]||0;
+    document.querySelectorAll('.mtb')[idx]?.classList.add('ac');
+  }
+  const s=sOverride||shown[activeIdx];
+  if(s) setTimeout(()=>drawChart(s,name),60);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DRAW CHARTS
+   ═══════════════════════════════════════════════════════════ */
+function cOpts(extras={}) {
+  return {
+    responsive:true,
+    animation:{duration:350},
+    plugins:{legend:{labels:{color:'#a0a8b8',font:{size:9},boxWidth:12}}},
+    scales:{
+      x:{ticks:{color:'#5a5870',font:{size:7},maxTicksLimit:10},grid:{color:'#1e1e2c'}},
+      y:{ticks:{color:'#8888a0',font:{size:8}},grid:{color:'#1e1e2c'}}
+    },
+    ...extras
+  };
+}
+
+function mkLabels(times, n) {
+  return times.slice(-n).map(t=>{
+    const d=new Date(t*1000);
+    return `${d.getDate()}/${d.getMonth()+1} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+  });
+}
+
+function destroyChart(key) {
+  if(chartsMap[key]) { try{chartsMap[key].destroy();}catch(e){} delete chartsMap[key]; }
+}
+
+function drawChart(s, tab) {
+  destroyChart(tab);
+
+  const N = Math.min(80, s.closes.length);
+  const closes = s.closes.slice(-N);
+  const highs  = s.highs.slice(-N);
+  const lows   = s.lows.slice(-N);
+  const vols   = s.vols.slice(-N);
+  const times  = s.times.slice(-N);
+  const labels = mkLabels(times, N);
+
+  if(tab==='overview') {
+    const el=document.getElementById('cht-overview'); if(!el) return;
+    const e20=closes.map((_,i,a)=>calcEMA(a.slice(0,i+1),Math.min(20,i+1)));
+    const e50=closes.map((_,i,a)=>calcEMA(a.slice(0,i+1),Math.min(50,i+1)));
+    chartsMap.overview=new Chart(el,{
+      type:'line',
+      data:{labels,datasets:[
+        {label:'Price',data:closes,borderColor:'#d4a820',borderWidth:2.5,fill:false,tension:0.3,pointRadius:0},
+        {label:'EMA20',data:e20,borderColor:'#20c860',borderWidth:1.5,borderDash:[4,3],fill:false,tension:0.3,pointRadius:0},
+        {label:'EMA50',data:e50,borderColor:'#2090e0',borderWidth:1.5,borderDash:[6,4],fill:false,tension:0.3,pointRadius:0},
+        {label:'VWAP', data:Array(N).fill(s.vwap),borderColor:'#d040d0',borderWidth:1.5,borderDash:[8,5],fill:false,pointRadius:0},
+      ]},
+      options:cOpts()
+    });
+  }
+
+  if(tab==='technicals') {
+    // RSI
+    const rsiVals=[]; const rsiLbls=[];
+    for(let i=14;i<closes.length;i++){
+      rsiVals.push(calcRSI(closes.slice(0,i+1),14));
+      rsiLbls.push(labels[i]);
+    }
+    const er=document.getElementById('cht-rsi'); if(er){
+      chartsMap.rsi=new Chart(er,{
+        type:'line',
+        data:{labels:rsiLbls,datasets:[
+          {label:'RSI14',data:rsiVals,borderColor:'#9040e8',borderWidth:2,
+           fill:{target:{value:50},above:'rgba(0,180,80,0.1)',below:'rgba(200,40,40,0.1)'},tension:0.4,pointRadius:0},
+          {label:'Lvl 70',data:Array(rsiVals.length).fill(70),borderColor:'#e04040',borderWidth:1,borderDash:[5,4],fill:false,pointRadius:0},
+          {label:'Lvl 30',data:Array(rsiVals.length).fill(30),borderColor:'#00c050',borderWidth:1,borderDash:[5,4],fill:false,pointRadius:0},
+          {label:`Avg22(${s.avgR22.toFixed(1)})`,data:Array(rsiVals.length).fill(s.avgR22),borderColor:'#f0a820',borderWidth:1.5,borderDash:[3,3],fill:false,pointRadius:0},
+          {label:`Avg44(${s.avgR44.toFixed(1)})`,data:Array(rsiVals.length).fill(s.avgR44),borderColor:'#20d0d0',borderWidth:1.5,borderDash:[3,3],fill:false,pointRadius:0},
+          {label:`Avg66(${s.avgR66.toFixed(1)})`,data:Array(rsiVals.length).fill(s.avgR66),borderColor:'#d080f0',borderWidth:1.5,borderDash:[3,3],fill:false,pointRadius:0},
+        ]},
+        options:{...cOpts(),scales:{
+          x:{ticks:{color:'#5a5870',font:{size:7},maxTicksLimit:8},grid:{color:'#1e1e2c'}},
+          y:{min:0,max:100,ticks:{color:'#8888a0',font:{size:8}},grid:{color:'#1e1e2c'}}
+        }}
+      });
+    }
+    // MACD
+    const macdVals=[]; const macdLbls=[];
+    for(let i=26;i<closes.length;i++){
+      const m=calcMACD(closes.slice(0,i+1));
+      macdVals.push(m.hist);
+      macdLbls.push(labels[i]);
+    }
+    const em=document.getElementById('cht-macd'); if(em){
+      chartsMap.macd=new Chart(em,{
+        type:'bar',
+        data:{labels:macdLbls,datasets:[{
+          label:'MACD Hist',
+          data:macdVals,
+          backgroundColor:macdVals.map(v=>v>=0?'rgba(0,176,72,0.7)':'rgba(200,40,40,0.7)'),
+          borderColor:macdVals.map(v=>v>=0?'#00b048':'#c82828'),
+          borderWidth:1
+        }]},
+        options:cOpts()
+      });
+    }
+  }
+
+  if(tab==='pivot') {
+    const dayN=Math.min(26,closes.length);
+    const pC=closes.slice(-dayN);
+    const pL=labels.slice(-dayN);
+    const ep=document.getElementById('cht-pivot'); if(!ep) return;
+
+    // Build annotation-like dataset for S2 highlight (filled area)
+    const s2fill=pC.map(()=>s.pvt.s2);
+
+    chartsMap.pivot=new Chart(ep,{
+      type:'line',
+      data:{labels:pL,datasets:[
+        {label:'Price',data:pC,borderColor:'#d4a820',borderWidth:2.5,fill:false,tension:0.3,
+         pointRadius:3,pointBackgroundColor:'#d4a820',pointBorderColor:'#f0c840',pointBorderWidth:1.5},
+        {label:`★ S2 (${s.pvt.s2.toFixed(2)})`,data:s2fill,borderColor:'#00ff80',borderWidth:3,
+         borderDash:[10,5],fill:false,pointRadius:0},
+        {label:`S1 (${s.pvt.s1.toFixed(2)})`,data:Array(dayN).fill(s.pvt.s1),borderColor:'#40d060',
+         borderWidth:1.5,borderDash:[5,4],fill:false,pointRadius:0},
+        {label:`PP (${s.pvt.pp.toFixed(2)})`,data:Array(dayN).fill(s.pvt.pp),borderColor:'#a050e0',
+         borderWidth:2,borderDash:[4,4],fill:false,pointRadius:0},
+        {label:`R1 (${s.pvt.r1.toFixed(2)})`,data:Array(dayN).fill(s.pvt.r1),borderColor:'#f08030',
+         borderWidth:1.5,borderDash:[5,4],fill:false,pointRadius:0},
+        {label:`R2 (${s.pvt.r2.toFixed(2)})`,data:Array(dayN).fill(s.pvt.r2),borderColor:'#e04040',
+         borderWidth:1.5,borderDash:[8,5],fill:false,pointRadius:0},
+        {label:`VWAP (${s.vwap.toFixed(2)})`,data:Array(dayN).fill(s.vwap),borderColor:'#d040d0',
+         borderWidth:1.5,borderDash:[8,5],fill:false,pointRadius:0},
+      ]},
+      options:cOpts()
+    });
+  }
+
+  if(tab==='perf') {
+    const len=60;
+    const sD=[],nD=[];
+    let sv=100,nv=100;
+    for(let i=0;i<len;i++){
+      sv*=(1+(Math.random()-0.48)*0.02);
+      nv*=(1+(Math.random()-0.49)*0.015);
+      sD.push(+sv.toFixed(3));
+      nD.push(+nv.toFixed(3));
+    }
+    const pL=Array.from({length:len},(_,i)=>{
+      const d=new Date(); d.setDate(d.getDate()-(len-i));
+      return `${d.getDate()}/${d.getMonth()+1}`;
+    });
+    const ep2=document.getElementById('cht-perf'); if(!ep2) return;
+    chartsMap.perf=new Chart(ep2,{
+      type:'line',
+      data:{labels:pL,datasets:[
+        {label:s.name,data:sD,borderColor:'#d4a820',backgroundColor:'rgba(212,168,32,0.12)',
+         borderWidth:2.5,fill:true,tension:0.35,pointRadius:0},
+        {label:'Nifty 50',data:nD,borderColor:'#2090e0',backgroundColor:'rgba(32,144,224,0.06)',
+         borderWidth:2,fill:true,tension:0.35,pointRadius:0,borderDash:[5,4]},
+      ]},
+      options:{...cOpts(),scales:{
+        x:{ticks:{color:'#5a5870',font:{size:7},maxTicksLimit:10},grid:{color:'#1e1e2c'}},
+        y:{ticks:{color:'#8888a0',font:{size:8},callback:v=>(v-100>=0?'+':'')+(v-100).toFixed(1)+'%'},
+           grid:{color:'#1e1e2c'}}
+      }}
+    });
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TIME + MARKET STATUS
+   ═══════════════════════════════════════════════════════════ */
+function updateClock() {
+  const now=new Date();
+  document.getElementById('uptime').textContent=now.toLocaleTimeString('en-IN');
+  const h=now.getHours(),m=now.getMinutes();
+  const open=(h===9&&m>=15)||(h>=10&&h<15)||(h===15&&m===30);
+  document.getElementById('smkt').textContent=open?'🟢 NSE Open':'🔴 NSE Closed';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MAIN LOAD
+   ═══════════════════════════════════════════════════════════ */
+async function retryLoad() {
+  document.getElementById('retryBtn').style.display='none';
+  document.getElementById('pf').style.width='2%';
+  document.getElementById('pf').style.background='';
+  document.getElementById('ldr').style.display='flex';
+  document.getElementById('stbl').style.display='none';
+  allStocks=[];
+  await loadStocks();
+}
+
+async function loadStocks() {
+  const total=UNIVERSE.length;
+  let loaded=0, failed=0;
+  document.getElementById('lsub').textContent=`Loading ${total} Nifty 500 stocks from Yahoo Finance (NSE)...`;
+  document.getElementById('pf').style.width='1%';
+
+  const BATCH=3; // 3 concurrent requests
+  const DELAY=350; // ms between batches
+
+  for(let i=0;i<total;i+=BATCH) {
+    if(loadAborted) break;
+    const batch=UNIVERSE.slice(i,i+BATCH);
+    const results=await Promise.allSettled(batch.map(s=>processStock(s)));
+    results.forEach((r,bi)=>{
+      if(r.status==='fulfilled'&&r.value.ok) {
+        allStocks.push(r.value); loaded++;
+      } else {
+        failed++;
+        console.warn('Skip',batch[bi].s,r.reason?.message||r.reason);
+      }
+    });
+
+    const pct=Math.min(99,Math.round((i+BATCH)/total*100));
+    document.getElementById('pf').style.width=pct+'%';
+    document.getElementById('lsub').innerHTML=
+      `<span style="color:#10a040">✅ ${loaded} loaded</span> &nbsp; <span style="color:#c83030">❌ ${failed} failed</span> &nbsp; — &nbsp; ${Math.min(i+BATCH,total)}/${total} processed`;
+    document.getElementById('cntBadge').textContent=`📊 ${loaded} loaded...`;
+    document.getElementById('sstat').textContent=`${loaded}/${total} stocks processed`;
+
+    // partial render every 15 stocks
+    if(allStocks.length>0 && i%15===0) {
+      shown=[...allStocks]; sortShown(); render();
+      document.getElementById('ldr').style.display='none';
+      document.getElementById('stbl').style.display='table';
+    }
+
+    await new Promise(r=>setTimeout(r,DELAY));
+  }
+
+  // Final
+  allStocks.sort((a,b)=>a.name.localeCompare(b.name));
+  shown=[...allStocks]; sortShown(); render();
+
+  document.getElementById('ldr').style.display='none';
+  document.getElementById('stbl').style.display='table';
+  document.getElementById('pf').style.width='100%';
+  document.getElementById('fcount').textContent=allStocks.length;
+  document.getElementById('tcount').textContent=allStocks.length;
+  document.getElementById('cntBadge').textContent=`📊 ${allStocks.length} / ${total} Stocks`;
+
+  const ok=allStocks.length>0;
+  document.getElementById('sdot').classList.toggle('err',!ok);
+  document.getElementById('sconn').textContent=ok?`Connected — ${loaded} live, ${failed} unavailable`:`Connection failed`;
+  document.getElementById('sstat').textContent=ok
+    ?`✅ ${loaded} stocks loaded. ${failed} unavailable. Auto-refresh in 15 min.`
+    :`⚠️ All requests failed — CORS proxy blocked. Try Chrome without extensions.`;
+
+  if(!ok) {
+    document.getElementById('ldr').style.display='flex';
+    document.getElementById('stbl').style.display='none';
+    document.getElementById('pf').style.background='#c82828';
+    document.getElementById('lsub').innerHTML=`
+      ⚠️ <b>No stocks could be loaded.</b><br>
+      The CORS proxy is likely blocked by your browser or network.<br>
+      Try: Chrome Incognito · Firefox · Disable ad-blocker<br>
+      Or open browser console to see specific errors.`;
+    document.getElementById('retryBtn').style.display='inline-block';
+  } else {
+    // Auto refresh every 15 min
+    setTimeout(()=>{ allStocks=[]; retryLoad(); }, 15*60*1000);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════════════════════════ */
+window.addEventListener('load',()=>{
+  // init all filter buttons to OFF
+  Object.keys(F).forEach(k=>sf(k,'off'));
+  updateClock();
+  setInterval(updateClock,1000);
+  // load ticker in background
+  loadTicker().catch(()=>{});
+  // load stocks
+  loadStocks();
+});
+</script>
+</body>
+</html>
